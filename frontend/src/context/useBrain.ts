@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 
+import type { UploadAttemptResult } from "@/lib/uploadPipeline";
 import type {
   BrainDocument,
   ChatMessage,
@@ -20,7 +21,9 @@ export interface BrainContextValue {
   visibleDocuments: BrainDocument[];
   messages: ChatMessage[];
   operationLogs: OperationLogEntry[];
+  uploadHistory: UploadAttemptResult[];
   isAsking: boolean;
+  isUploading: boolean;
   resetNotice: string;
   signIn: (email: string, password: string) => AuthActionResult;
   signInWithGoogle: () => void;
@@ -28,6 +31,8 @@ export interface BrainContextValue {
   signOut: () => void;
   switchUser: (userId: string) => void;
   askQuestion: (question: string) => Promise<void>;
+  uploadFiles: (files: FileList | File[]) => Promise<void>;
+  clearUploadHistory: () => void;
   resetDemo: () => void;
 }
 

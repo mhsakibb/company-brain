@@ -13,6 +13,15 @@ import {
   INITIAL_OPERATION_LOGS,
 } from "@/data/demoData";
 import { runLocalHybridRag } from "@/lib/ragEngine";
+import {
+  buildUploadedDocument,
+  computeFileChecksum,
+  extractDocumentContent,
+  formatFileSize,
+  getFileExtension,
+  isSupportedFile,
+  type UploadAttemptResult,
+} from "@/lib/uploadPipeline";
 import type {
   BrainDocument,
   ChatMessage,
@@ -85,6 +94,8 @@ function loadInitialState(): PersistedState {
 export function BrainProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<PersistedState>(loadInitialState);
   const [isAsking, setIsAsking] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadHistory, setUploadHistory] = useState<UploadAttemptResult[]>([]);
   const [resetNotice, setResetNotice] = useState("");
 
   useEffect(() => {
@@ -258,12 +269,132 @@ export function BrainProvider({ children }: { children: ReactNode }) {
     setIsAsking(false);
   }
 
+  async function uploadFiles(fileList: FileList | File[]) {
+    const files = Array.from(fileList);
+    if (files.length === 0 || isUploading) return;
+
+    setIsUploading(true);
+
+    try {
+      const knownChecksums = new Set(
+        state.documents
+          .filter(
+            (doc) =>
+              doc.ownerId === currentUser.id || doc.acl.includes(currentUser.id)
+          )
+          .map((doc) => doc.checksum)
+      );
+
+      const batchAttempts: UploadAttemptResult[] = [];
+      const newDocs: BrainDocument[] = [];
+
+      for (const file of files) {
+        const ext = getFileExtension(file.name);
+        const typeLabel = ext ? ext.toUpperCase() : "FILE";
+        const sizeLabel = formatFileSize(file.size);
+
+        if (!isSupportedFile(file.name)) {
+          batchAttempts.push({
+            id: `up-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            fileName: file.name,
+            typeLabel,
+            sizeLabel,
+            checksum: "—",
+            outcome: "unsupported",
+            message:
+              "Unsupported format. Use PDF, DOCX, PPTX, XLSX, CSV, TXT, MD, HTML, or an image.",
+          });
+          continue;
+        }
+
+        const checksum = await computeFileChecksum(file);
+
+        if (knownChecksums.has(checksum)) {
+          batchAttempts.push({
+            id: `up-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            fileName: file.name,
+            typeLabel,
+            sizeLabel,
+            checksum,
+            outcome: "duplicate",
+            message:
+              "Matching SHA-256 checksum already indexed. Skipped to avoid duplicate rows.",
+          });
+          continue;
+        }
+
+        knownChecksums.add(checksum);
+        const extracted = await extractDocumentContent(file, typeLabel);
+        const newDoc = buildUploadedDocument({
+          file,
+          checksum,
+          pages: extracted.pages,
+          pageContents: extracted.pageContents,
+          user: currentUser,
+        });
+
+        newDocs.push(newDoc);
+        batchAttempts.push({
+          id: `up-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          fileName: file.name,
+          typeLabel: newDoc.typeLabel,
+          sizeLabel,
+          checksum,
+          outcome: "processing",
+          message: `Extracting ${newDoc.pages} ${newDoc.pages === 1 ? "page" : "pages"} & chunking...`,
+          docId: newDoc.id,
+        });
+      }
+
+      if (batchAttempts.length > 0) {
+        setUploadHistory((prev) => [...batchAttempts, ...prev].slice(0, 20));
+      }
+
+      if (newDocs.length > 0) {
+        setState((prev) => ({
+          ...prev,
+          documents: [...newDocs, ...prev.documents],
+        }));
+
+        const newDocIds = new Set(newDocs.map((doc) => doc.id));
+
+        await new Promise((resolve) => setTimeout(resolve, 900));
+
+        setState((prev) => ({
+          ...prev,
+          documents: prev.documents.map((doc) =>
+            newDocIds.has(doc.id) ? { ...doc, status: "ready" } : doc
+          ),
+        }));
+
+        setUploadHistory((prev) =>
+          prev.map((item) =>
+            item.docId && newDocIds.has(item.docId)
+              ? {
+                  ...item,
+                  outcome: "indexed",
+                  message: "Extracted, chunked, and indexed in your workspace.",
+                }
+              : item
+          )
+        );
+      }
+    } finally {
+      setIsUploading(false);
+    }
+  }
+
+  function clearUploadHistory() {
+    setUploadHistory([]);
+  }
+
   function resetDemo() {
     setState((prev) => ({
       ...getDefaultState(),
       isAuthenticated: prev.isAuthenticated,
       activeUserId: prev.activeUserId,
     }));
+    setUploadHistory([]);
     setResetNotice("Demo data restored");
     setTimeout(() => {
       setResetNotice("");
@@ -278,7 +409,9 @@ export function BrainProvider({ children }: { children: ReactNode }) {
     visibleDocuments,
     messages: state.messages,
     operationLogs: state.operationLogs,
+    uploadHistory,
     isAsking,
+    isUploading,
     resetNotice,
     signIn,
     signInWithGoogle,
@@ -286,6 +419,8 @@ export function BrainProvider({ children }: { children: ReactNode }) {
     signOut,
     switchUser,
     askQuestion,
+    uploadFiles,
+    clearUploadHistory,
     resetDemo,
   };
 
