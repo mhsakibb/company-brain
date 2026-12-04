@@ -24,131 +24,91 @@ A company knowledge workspace designed to bring documents together, help employe
 
 ## Overview
 
-Company Brain is an in-development enterprise knowledge assistant. The goal is to make company information easier to access by combining document ingestion, hybrid retrieval, and AI-generated answers with verifiable page-level citations.
+Company Brain is an enterprise knowledge assistant built around three core capabilities:
 
-The project is being developed around three core capabilities:
+1. **Document Registry** — organize documents from Google Drive, local fixtures, and manual uploads with metadata and SHA-256 checksum deduplication.
+2. **Hybrid Retrieval** — find relevant content using dense + keyword search with Reciprocal Rank Fusion (RRF).
+3. **Grounded Question Answering** — answer questions strictly from retrieved document passages and provide clickable page-level citations.
 
-1. **Document Registry** — collect and organize company documents from supported sources.
-2. **Hybrid Retrieval** — find relevant content using vector and keyword search.
-3. **Grounded Question Answering** — answer questions from retrieved document content and provide citations that point to the source document and page.
+The **First Version (V1)** delivers the complete, responsive (`375px` mobile through `2K` desktop) reference interface and interactive local workspace engine, alongside a typed FastAPI-ready client adapter (`frontend/src/lib/apiClient.ts`) for connecting the Python backend.
 
-The current repository contains the initial React frontend foundation and workspace navigation. The backend and core knowledge-retrieval pipeline have not been implemented yet.
+## First Version (V1) Status
 
-## Current Development Status
+### Completed in V1
 
-### Completed so far
+- [x] **Step 1 — Design Tokens, Auth UI & Dark Workspace Shell**
+  - Deep-navy palette (`#0C1627`, `#164470`) and `#F5F7FA` workspace canvas matching the reference UI.
+  - Split-screen Sign In, Create Account, and Reset Password flows with demo credentials (`mhsakib@gmail.com` / `12345678`), Google sign-in flow, and account registration.
+  - Dark navigation sidebar (`Ask`, `Documents`, `Upload`, `Ops`, `Reset demo`) with mobile slide-over drawer (`375px`+), user profile menu, and ACL user switching (`MH Sakib` / `Alex Rivera`).
+- [x] **Step 2 — Ask Interface & Interactive Citation Viewer**
+  - Two-column `Ask the company brain` workspace with `Conversation` thread, clickable numbered citation chips, and `How this answer was made` breakdown card.
+  - Interactive Citation Modal opening the source document page with the cited passage highlighted in a box.
+  - Local hybrid RAG matching engine supporting grounded answers, `"I do not know"` refusals, and `"No access"` ACL isolation checks.
+- [x] **Step 3 — Document Registry & Upload Pipeline**
+  - Searchable `Document registry` (`Filter by name, owner, or type`) with live `ready` / `processing` status filters, responsive table & mobile cards, and Document Metadata Inspector (`source_id`, `drive_file_id`, `mime`, `owner`, `acl`, `revision`, `checksum`).
+  - Drag-and-drop & multi-file `Upload a document` page with browser-side SHA-256 checksum deduplication and live indexing into `Documents` and `Ask`.
+- [x] **Step 4 — Operations Dashboard & Backend API Contract**
+  - Live `Operations` dashboard showing `HIT@5`, `CITATION ACCURACY`, `REFUSALS CORRECT`, `P50 LATENCY`, and dynamically updated `Recent questions`.
+  - Typed FastAPI adapter (`frontend/src/lib/apiClient.ts`) ready for `/ask`, `/search`, `/documents`, `/upload`, and `/health`.
 
-- [x] Initialized the Git repository and connected it to GitHub.
-- [x] Created the frontend application with React, TypeScript, and Vite.
-- [x] Configured Tailwind CSS v4 and the Vite Tailwind plugin.
-- [x] Initialized shadcn/ui with the Base UI component library and Nova preset.
-- [x] Added React Router for application routing.
-- [x] Added reusable UI components for buttons, inputs, labels, and separators.
-- [x] Created the authentication layout and the Sign In, Sign Up, and Forgot Password pages.
-- [x] Added client-side form validation to the authentication forms.
-- [x] Created the shared workspace shell, sidebar navigation, and responsive mobile navigation.
-- [x] Added the initial route structure for Ask, Documents, Upload, and Operations.
-- [x] Created the first placeholder page for each workspace section.
+### Planned Backend Phase (Next)
 
-### Current limitations
+The Python backend and containerized services will be implemented in the next phase:
 
-The project is still in its early frontend stage. The following items are not functional yet:
-
-- Real account registration, password verification, session management, and Google OAuth.
-- Password-reset email delivery.
-- Document upload, extraction, indexing, and document registry data.
-- Google Drive synchronization and local fixture ingestion.
-- Vector search, keyword search, retrieval fusion, and reranking.
-- AI-generated answers with real document/page citations.
-- Document-level access control between users.
-- Live operations metrics and evaluation results.
-- MCP server integration.
-
-**Preview sign-in:** The current Sign In form checks that the email has a valid format and that a password is entered, then navigates to `/app/ask`. This is only a temporary frontend preview flow. It does not authenticate an account and must not be treated as secure login. The Google sign-in button, registration submission, and password-reset submission do not call an authentication backend yet.
-
-## Reference UI
-
-The intended first-version interface follows the supplied five-page Company Brain reference screenshots. The target workspace includes:
-
-| Screen | Intended interface |
-|---|---|
-| Sign In | Split layout with a dark branding panel and a work-account sign-in card. |
-| Ask | Conversation area with AI answers and clickable source citations, alongside an answer-explanation panel. |
-| Documents | Searchable document registry showing file type, page count, owner, source, updated date, and indexing status. |
-| Upload | Document upload area for supported file types, with the same ingestion pipeline used by connected sources. |
-| Operations | Retrieval and system-health metrics, plus a recent-questions table. |
-
-The current workspace pages are placeholders and do not yet reproduce all of these reference layouts. Matching the supplied reference UI is the next frontend correction before implementing the Ask experience.
-
-## Technology Stack
-
-### Frontend — currently implemented
-
-| Technology | Purpose |
-|---|---|
-| React 19 | Component-based user interface |
-| TypeScript | Type-safe application code |
-| Vite 8 | Frontend development server and build tooling |
-| Tailwind CSS v4 | Utility-first styling |
-| shadcn/ui with Base UI | Reusable UI components |
-| React Router | Client-side navigation |
-| Lucide React | Interface icons |
-
-### Backend and AI — planned
-
-The backend architecture is planned around the following tools. These are roadmap choices, not installed or working backend features in the current repository.
-
-| Technology | Planned purpose |
-|---|---|
-| Python 3.12 | Backend runtime |
-| FastAPI | Backend API |
-| Gemini API | LLM and embedding provider, subject to free-tier limits |
-| LangChain | Document processing and standard RAG integrations |
-| LangGraph | Agent orchestration and controlled tool workflows |
-| Docling | Document text, table, and page extraction |
-| PostgreSQL | Relational data and document metadata |
-| Qdrant | Vector storage and similarity search |
-| Docker Compose | Local multi-service development environment |
-| MCP server | Connection to at least one external tool or service |
-
-The backend components may be adjusted as implementation and testing progress. Any significant architecture change will be documented.
+- [ ] FastAPI backend (`/ask`, `/search`, `/documents`, `/upload`, `/ingest`, `/sync`, `/health`)
+- [ ] Docling container (`docling-serve-cpu`) for PDF/DOCX/PPTX/XLSX/OCR extraction
+- [ ] PostgreSQL metadata + full-text search & Qdrant vector store with RRF fusion
+- [ ] Google Drive connector (OAuth + Changes API) and local fixture adapter
+- [ ] Free LLM API provider abstraction (`PROVIDER=gemini|groq|openrouter`) with 429 backoff
+- [ ] Third-party MCP server integration, evaluation (`eval/questions.csv`), and Streamlit dashboard
 
 ## Application Routes
 
-| Route | Page | Current status |
+| Route | Page | Status |
 |---|---|---|
-| `/login` | Sign In | Form validation and preview navigation |
-| `/register` | Sign Up | Form validation only; no account creation |
-| `/forgot-password` | Forgot Password | Email validation only; no reset email |
-| `/app/ask` | Ask | Initial placeholder |
-| `/app/documents` | Documents | Initial placeholder |
-| `/app/upload` | Upload | Initial placeholder |
-| `/app/operations` | Operations | Initial placeholder |
-
-Opening `/app` redirects to `/app/ask`. Unknown routes redirect to `/login`.
+| `/login` | Sign In | Functional (demo credentials `mhsakib@gmail.com` / `12345678` + registered accounts) |
+| `/register` | Create Account | Functional local account creation |
+| `/forgot-password` | Reset Password | Form validation & backend-ready notice |
+| `/app/ask` | Ask | Functional Q&A, citation popup, ACL & refusal checks |
+| `/app/documents` | Document Registry | Searchable table, status filters, metadata inspector |
+| `/app/upload` | Upload Document | Drag-and-drop, SHA-256 deduplication, live indexing |
+| `/app/operations` | Operations (`/app/ops`) | Live KPI cards & recent questions log |
 
 ## Project Structure
 
 ```text
 company-brain/
+├── README.md
 └── frontend/
     ├── public/
     ├── src/
-    │   ├── assets/
     │   ├── components/
+    │   │   ├── ask/
+    │   │   │   └── CitationModal.tsx
     │   │   ├── auth/
     │   │   │   └── AuthLayout.tsx
+    │   │   ├── common/
+    │   │   │   └── BrandLogo.tsx
+    │   │   ├── documents/
+    │   │   │   └── DocumentDetailModal.tsx
     │   │   ├── layout/
-    │   │   │   ├── AppHeader.tsx
     │   │   │   ├── AppLayout.tsx
     │   │   │   ├── AppSidebar.tsx
-    │   │   │   └── WorkspacePlaceholder.tsx
+    │   │   │   └── PageHeader.tsx
     │   │   └── ui/
     │   │       ├── button.tsx
     │   │       ├── input.tsx
     │   │       ├── label.tsx
     │   │       └── separator.tsx
+    │   ├── context/
+    │   │   ├── BrainContext.tsx
+    │   │   └── useBrain.ts
+    │   ├── data/
+    │   │   └── demoData.ts
     │   ├── lib/
+    │   │   ├── apiClient.ts
+    │   │   ├── ragEngine.ts
+    │   │   ├── uploadPipeline.ts
     │   │   └── utils.ts
     │   ├── pages/
     │   │   ├── app/
@@ -160,13 +120,14 @@ company-brain/
     │   │       ├── ForgotPasswordPage.tsx
     │   │       ├── SignInPage.tsx
     │   │       └── SignUpPage.tsx
-    │   ├── App.css
+    │   ├── types/
+    │   │   └── brain.ts
     │   ├── App.tsx
     │   ├── index.css
     │   └── main.tsx
     ├── components.json
+    ├── eslint.config.js
     ├── package.json
-    ├── package-lock.json
     ├── tsconfig.app.json
     ├── tsconfig.json
     ├── tsconfig.node.json
@@ -177,78 +138,33 @@ company-brain/
 
 ### Prerequisites
 
-- Node.js 24.x (the current development environment uses Node.js 24.12.0)
-- npm 11.x (the current development environment uses npm 11.7.0)
-- Git
+- Node.js 24.x
+- npm 11.x
 
-### 1. Clone the repository
+### Run Locally
 
 ```bash
 git clone https://github.com/mhsakibb/company-brain.git
-cd company-brain
-```
-
-### 2. Move into the frontend directory
-
-```bash
-cd frontend
-```
-
-### 3. Install dependencies
-
-```bash
+cd company-brain/frontend
 npm install
-```
-
-### 4. Start the development server
-
-```bash
 npm run dev
 ```
 
-Open the local URL printed by Vite in your terminal. The default Vite address is usually:
+*(If Windows PowerShell restricts `npm.ps1`, run `npm.cmd run dev` or enable `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`.)*
 
-```text
-http://localhost:5173
-```
-
-## Available Scripts
-
-Run these commands from the `frontend/` directory.
+### Available Scripts (`frontend/`)
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Starts the Vite development server. |
-| `npm run build` | Runs the TypeScript build check and creates a production frontend build. |
-| `npm run lint` | Runs ESLint across the frontend project. |
-| `npm run preview` | Serves the production build locally for preview. |
-
-## Development Roadmap
-
-The next implementation stages are:
-
-- [ ] Correct the shared workspace and authentication layouts to match the supplied reference screenshots.
-- [ ] Build the Ask conversation interface and connect it to the backend question-answering endpoint.
-- [ ] Implement the document registry with searchable metadata and indexing status.
-- [ ] Implement manual document upload and ingestion status feedback.
-- [ ] Build the Operations dashboard using actual retrieval and system metrics.
-- [ ] Create the FastAPI backend and database services.
-- [ ] Add document extraction, page-aware chunking, metadata storage, and duplicate detection.
-- [ ] Implement hybrid vector and keyword retrieval, with result fusion.
-- [ ] Generate answers from retrieved passages and return verifiable document/page citations.
-- [ ] Enforce per-user document ownership and access restrictions.
-- [ ] Add Google Drive integration and a local fixture mode for repeatable evaluation.
-- [ ] Integrate at least one suitable third-party MCP server.
-- [ ] Test the core workflows and prepare the application for deployment.
-
-## Project Principle
-
-The first version will preserve the supplied reference demo's overall user experience while replacing mock interactions with working application features. Interface decisions should be guided by the reference screenshots; functionality and data shown in the completed application should come from the actual backend rather than invented sample results.
+| `npm run dev` | Starts the Vite development server |
+| `npm run build` | Runs `tsc -b` type-checking and builds `dist/` |
+| `npm run lint` | Runs ESLint across all TypeScript/React files |
+| `npm run preview` | Previews the production build locally |
 
 ---
 
 <div align="center">
 
-**Company Brain** · In active development
+**Company Brain** · First Version (V1) Complete
 
 </div>

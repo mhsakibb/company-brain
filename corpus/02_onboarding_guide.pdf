@@ -1,0 +1,100 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Length 281 >>
+stream
+BT
+/F2 13 Tf
+54 756 Td
+(Northwind Labs - Engineering Onboarding Guide - Page 1) Tj
+/F1 10 Tf
+0 -24 Td
+(Day 1 Checklist) Tj
+0 -15 Td
+(1. Activate Google Workspace account.) Tj
+0 -15 Td
+(2. Enroll hardware 2FA security key.) Tj
+0 -15 Td
+(3. Read Security Policy 2025.) Tj
+0 -15 Td
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 334 >>
+stream
+BT
+/F2 13 Tf
+54 756 Td
+(Northwind Labs - Engineering Onboarding Guide - Page 2) Tj
+/F1 10 Tf
+0 -24 Td
+(Week 1 Tool Access) Tj
+0 -15 Td
+(New hires request GitHub, Google Workspace, and VPN access through the IT Service Desk portal on Day 1.) Tj
+0 -15 Td
+(Hardware tokens are issued at the Security desk within 24 hours.) Tj
+0 -15 Td
+ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 326 >>
+stream
+BT
+/F2 13 Tf
+54 756 Td
+(Northwind Labs - Engineering Onboarding Guide - Page 3) Tj
+/F1 10 Tf
+0 -24 Td
+(Contacts Table) Tj
+0 -15 Td
+(Team | Channel | Lead) Tj
+0 -15 Td
+(IT Helpdesk | #it-helpdesk | Tariq Hasan) Tj
+0 -15 Td
+(People Ops | #people-ops | Nadia Karim) Tj
+0 -15 Td
+(Security | #sec-ops | Samira Patel) Tj
+0 -15 Td
+ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000128 00000 n 
+0000000198 00000 n 
+0000000273 00000 n 
+0000000605 00000 n 
+0000000741 00000 n 
+0000001126 00000 n 
+0000001262 00000 n 
+0000001639 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+1776
+%%EOF
