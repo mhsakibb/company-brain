@@ -6,22 +6,38 @@ import json
 import logging
 import time
 import uuid
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import get_settings
-from app.db import check_postgres, check_qdrant
+from app.db import check_postgres, check_qdrant, init_db
+from app.routes_auth import router as auth_router
+from app.routes_documents import router as documents_router
 
 settings = get_settings()
 
 logging.basicConfig(level=settings.log_level, format="%(message)s")
 logger = logging.getLogger("company_brain")
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Initialize relational tables and indexes when PostgreSQL is ready."""
+    try:
+        init_db()
+    except SQLAlchemyError as exc:
+        logger.warning(json.dumps({"event": "init_db_skipped", "detail": str(exc)}))
+    yield
+
+
 app = FastAPI(
     title="Company Brain API",
-    version="2.0.0-step1",
+    version="2.0.0-step2",
     description="Enterprise Agentic RAG backend for Company Brain.",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -31,6 +47,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(auth_router)
+app.include_router(documents_router)
 
 
 @app.middleware("http")
@@ -66,7 +85,7 @@ def root() -> dict[str, str]:
     """Return basic service metadata."""
     return {
         "service": "company-brain-api",
-        "version": "2.0.0-step1",
+        "version": "2.0.0-step2",
         "provider": settings.provider,
     }
 
