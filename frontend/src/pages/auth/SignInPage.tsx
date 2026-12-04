@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import {
   ArrowRight,
@@ -18,6 +18,7 @@ import { Separator } from "@/components/ui/separator";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function SignInPage() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -43,9 +44,7 @@ export default function SignInPage() {
       return;
     }
 
-    setNotice(
-      "Your form is valid. Secure sign-in will be activated when the authentication backend is connected."
-    );
+    navigate("/app/ask");
   }
 
   return (
