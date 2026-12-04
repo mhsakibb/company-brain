@@ -1,64 +1,76 @@
 import { useState } from "react";
 
+import { Menu, X } from "lucide-react";
 import { Outlet } from "react-router";
 
+import BrandLogo from "@/components/common/BrandLogo";
+import { useBrain } from "@/context/useBrain";
 import AppSidebar from "./AppSidebar";
-import AppHeader from "./AppHeader";
 
 export default function AppLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const { currentUser } = useBrain();
 
   function closeMobileNav() {
     setMobileNavOpen(false);
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f9fc]">
-
-      {/* Desktop sidebar */}
-      <div className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">
-
+    <div className="min-h-screen bg-[#f5f7fa] text-slate-900">
+      {/* Desktop persistent sidebar */}
+      <div className="fixed inset-y-0 left-0 z-30 hidden lg:block">
         <AppSidebar />
-
       </div>
 
-      {/* Mobile navigation */}
+      {/* Mobile navigation drawer */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
-
-          {/* Overlay */}
           <button
             type="button"
             aria-label="Close navigation menu"
             onClick={closeMobileNav}
-            className="absolute inset-0 bg-slate-950/40 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-slate-950/50 backdrop-blur-[1px]"
           />
 
-          {/* Sidebar */}
-          <div className="relative z-10 h-full w-64 shadow-2xl">
-
+          <div className="relative z-10 flex h-full w-fit shadow-2xl">
             <AppSidebar onNavigate={closeMobileNav} />
-
+            <button
+              type="button"
+              aria-label="Close sidebar"
+              onClick={closeMobileNav}
+              className="mt-3 ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0c1627]/90 text-white shadow-md"
+            >
+              <X size={18} />
+            </button>
           </div>
-
         </div>
       )}
 
-      {/* Main area */}
-      <div className="min-h-screen lg:pl-64">
+      {/* Main workspace area */}
+      <div className="min-h-screen lg:pl-[228px]">
+        {/* Mobile top bar */}
+        <div className="sticky top-0 z-20 flex h-14 items-center justify-between bg-[#0c1627] px-4 text-white lg:hidden">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open navigation menu"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-200 transition hover:bg-white/10"
+            >
+              <Menu size={20} />
+            </button>
+            <BrandLogo compact />
+          </div>
 
-        <AppHeader
-          onMenuClick={() => setMobileNavOpen(true)}
-        />
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1f304a] text-[11px] font-semibold text-white">
+            {currentUser.initials}
+          </span>
+        </div>
 
-        <main className="mx-auto min-h-[calc(100vh-76px)] w-full max-w-[1600px] p-5 sm:p-7 lg:p-9">
-
+        <main className="mx-auto w-full max-w-[1480px] px-4 py-5 sm:px-7 sm:py-6 lg:px-8 lg:py-7">
           <Outlet />
-
         </main>
-
       </div>
-
     </div>
   );
 }

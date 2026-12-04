@@ -1,177 +1,183 @@
-import {
-  Activity,
-  BrainCircuit,
-  ChevronRight,
-  CloudUpload,
-  FileText,
-  MessageSquareText,
-} from "lucide-react";
+import { useState } from "react";
 
-import { Link, NavLink } from "react-router";
+import { Check, ChevronUp, LogOut, RotateCcw, Users } from "lucide-react";
+import { Link, NavLink, useNavigate } from "react-router";
 
-const navigationItems = [
-  {
-    label: "Ask",
-    description: "AI knowledge assistant",
-    path: "/app/ask",
-    icon: MessageSquareText,
-  },
-  {
-    label: "Documents",
-    description: "Manage your knowledge",
-    path: "/app/documents",
-    icon: FileText,
-  },
-  {
-    label: "Upload",
-    description: "Add new documents",
-    path: "/app/upload",
-    icon: CloudUpload,
-  },
-  {
-    label: "Operations",
-    description: "System analytics",
-    path: "/app/operations",
-    icon: Activity,
-  },
+import BrandLogo from "@/components/common/BrandLogo";
+import { useBrain } from "@/context/useBrain";
+import { cn } from "@/lib/utils";
+
+const NAVIGATION_ITEMS = [
+  { label: "Ask", path: "/app/ask" },
+  { label: "Documents", path: "/app/documents" },
+  { label: "Upload", path: "/app/upload" },
+  { label: "Ops", path: "/app/operations" },
 ];
 
 interface AppSidebarProps {
   onNavigate?: () => void;
 }
 
-export default function AppSidebar({
-  onNavigate,
-}: AppSidebarProps) {
+export default function AppSidebar({ onNavigate }: AppSidebarProps) {
+  const navigate = useNavigate();
+  const {
+    currentUser,
+    users,
+    resetDemo,
+    resetNotice,
+    signOut,
+    switchUser,
+  } = useBrain();
+
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+
+  function handleResetDemo() {
+    resetDemo();
+    onNavigate?.();
+  }
+
+  function handleSwitchUser(userId: string) {
+    switchUser(userId);
+    setAccountMenuOpen(false);
+    onNavigate?.();
+  }
+
+  function handleSignOut() {
+    setAccountMenuOpen(false);
+    signOut();
+    onNavigate?.();
+    navigate("/login");
+  }
+
   return (
-    <aside className="flex h-full w-64 flex-col border-r border-slate-200 bg-white">
-
+    <aside className="flex h-full w-[228px] flex-col bg-[#0c1627] text-slate-200 select-none">
       {/* Brand */}
-      <div className="border-b border-slate-100 px-6 py-6">
+      <div className="px-4 pt-5 pb-4">
+        <Link to="/app/ask" onClick={onNavigate} className="inline-flex">
+          <BrandLogo />
+        </Link>
+      </div>
 
-        <Link
-          to="/app/ask"
-          onClick={onNavigate}
-          className="flex items-center gap-3"
+      {/* Primary navigation */}
+      <nav aria-label="Workspace navigation" className="px-3 pt-1">
+        <div className="space-y-1">
+          {NAVIGATION_ITEMS.map((item) => (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              onClick={onNavigate}
+              className={({ isActive }) =>
+                cn(
+                  "flex items-center rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors",
+                  isActive
+                    ? "bg-[#1a2942] text-white"
+                    : "text-slate-300/80 hover:bg-white/6 hover:text-white"
+                )
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </div>
+
+        <div className="my-3.5 border-t border-white/10" />
+
+        <button
+          type="button"
+          onClick={handleResetDemo}
+          className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[13.5px] font-medium text-slate-300/80 transition-colors hover:bg-white/6 hover:text-white"
         >
+          <span>Reset demo</span>
+          {resetNotice ? (
+            <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400">
+              <Check size={12} />
+              Reset
+            </span>
+          ) : (
+            <RotateCcw size={13} className="text-slate-500" />
+          )}
+        </button>
+      </nav>
 
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-lg shadow-blue-600/20">
-            <BrainCircuit size={23} />
+      {/* Bottom user profile & ACL switcher */}
+      <div className="relative mt-auto border-t border-white/10 p-3">
+        {accountMenuOpen && (
+          <div className="mb-2 rounded-lg border border-white/10 bg-[#122038] p-2 shadow-xl">
+            <div className="flex items-center gap-1.5 px-2 py-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+              <Users size={11} />
+              <span>Switch account (ACL test)</span>
+            </div>
+
+            <div className="mt-1 space-y-0.5">
+              {users.map((user) => {
+                const isActive = user.id === currentUser.id;
+                return (
+                  <button
+                    key={user.id}
+                    type="button"
+                    onClick={() => handleSwitchUser(user.id)}
+                    className={cn(
+                      "flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs transition",
+                      isActive
+                        ? "bg-[#1f3354] text-white"
+                        : "text-slate-300 hover:bg-white/6 hover:text-white"
+                    )}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{user.name}</p>
+                      <p className="truncate text-[10px] text-slate-400">
+                        {user.email}
+                      </p>
+                    </div>
+                    {isActive && (
+                      <Check size={13} className="shrink-0 text-emerald-400" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="my-1.5 border-t border-white/10" />
+
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs font-medium text-rose-300 transition hover:bg-white/6 hover:text-rose-200"
+            >
+              <LogOut size={13} />
+              <span>Sign out</span>
+            </button>
           </div>
+        )}
 
-          <div>
-            <h1 className="text-base font-bold tracking-tight text-slate-900">
-              Company Brain
-            </h1>
+        <button
+          type="button"
+          onClick={() => setAccountMenuOpen((prev) => !prev)}
+          aria-expanded={accountMenuOpen}
+          className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition hover:bg-white/6"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1f304a] text-xs font-semibold text-white">
+            {currentUser.initials}
+          </span>
 
-            <p className="mt-0.5 text-xs text-slate-400">
-              Intelligent workspace
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] font-medium text-white">
+              {currentUser.name}
+            </p>
+            <p className="truncate text-[11px] text-slate-400">
+              {currentUser.roleLabel}
             </p>
           </div>
 
-        </Link>
-
+          <ChevronUp
+            size={14}
+            className={cn(
+              "shrink-0 text-slate-400 transition-transform",
+              accountMenuOpen ? "rotate-180" : ""
+            )}
+          />
+        </button>
       </div>
-
-      {/* Navigation */}
-      <div className="flex-1 px-4 py-7">
-
-        <p className="mb-4 px-3 text-[10px] font-bold tracking-[0.15em] text-slate-400">
-          WORKSPACE
-        </p>
-
-        <nav className="space-y-2">
-
-          {navigationItems.map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                onClick={onNavigate}
-                className={({ isActive }) =>
-                  `group flex items-center gap-3 rounded-xl px-3 py-3 transition-all ${
-                    isActive
-                      ? "bg-blue-50 text-blue-700"
-                      : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                  }`
-                }
-              >
-
-                {({ isActive }) => (
-                  <>
-
-                    <div
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition ${
-                        isActive
-                          ? "bg-blue-600 text-white shadow-sm"
-                          : "bg-slate-100 text-slate-500 group-hover:bg-slate-200"
-                      }`}
-                    >
-                      <Icon size={18} />
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-
-                      <p className="text-sm font-semibold">
-                        {item.label}
-                      </p>
-
-                      <p
-                        className={`mt-0.5 truncate text-[11px] ${
-                          isActive
-                            ? "text-blue-500"
-                            : "text-slate-400"
-                        }`}
-                      >
-                        {item.description}
-                      </p>
-
-                    </div>
-
-                    {isActive && (
-                      <ChevronRight
-                        size={16}
-                        className="shrink-0 text-blue-500"
-                      />
-                    )}
-
-                  </>
-                )}
-
-              </NavLink>
-            );
-          })}
-
-        </nav>
-
-      </div>
-
-      {/* Sidebar footer */}
-      <div className="border-t border-slate-100 p-4">
-
-        <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-4">
-
-          <div className="flex items-center gap-2 text-blue-700">
-            <BrainCircuit size={17} />
-            <span className="text-xs font-bold">
-              Knowledge workspace
-            </span>
-          </div>
-
-          <p className="mt-2 text-xs leading-5 text-slate-500">
-            Your documents, knowledge and insights in one place.
-          </p>
-
-        </div>
-
-        <p className="mt-4 text-center text-[10px] text-slate-400">
-          Company Brain · V1
-        </p>
-
-      </div>
-
     </aside>
   );
 }
