@@ -103,3 +103,54 @@ class IngestRequest(BaseModel):
         default="01_travel_and_expense_policy.pdf",
         description="Relative file in CORPUS_DIR, or 'all' to ingest all files.",
     )
+
+
+class SyncRequest(BaseModel):
+    """Request body for POST /sync (fixture or Google Drive)."""
+
+    source: str = Field(
+        default="fixture",
+        description="Source adapter to sync: 'fixture' or 'drive'.",
+    )
+    folder_id: str | None = Field(
+        default=None,
+        description="Optional Google Drive folder ID (defaults to env setting).",
+    )
+    limit: int | None = Field(
+        default=None,
+        ge=1,
+        le=100,
+        description="Optional max number of changed files to process in this run.",
+    )
+
+
+class SyncResponse(BaseModel):
+    """Summary returned by POST /sync."""
+
+    source: str
+    folder_id: str
+    incremental: bool
+    examined_files: int
+    indexed_count: int
+    duplicate_count: int
+    error_count: int
+    next_page_token: str | None
+    results: list[UploadedFileResult]
+
+
+class SyncStatePublic(BaseModel):
+    """Public summary of one source sync cursor."""
+
+    source_type: str
+    folder_id: str
+    page_token: str | None
+    tracked_files: int
+    last_synced_at: datetime
+
+
+class SyncStatusResponse(BaseModel):
+    """Sync readiness and Drive connection status for current user."""
+
+    drive_connected: bool
+    default_drive_folder_id: str
+    states: list[SyncStatePublic]

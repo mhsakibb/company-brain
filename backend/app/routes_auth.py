@@ -22,7 +22,7 @@ from app.auth import (
 )
 from app.config import Settings, get_settings
 from app.db import get_db
-from app.models import User
+from app.models import DriveCredential, User
 from app.schemas import AuthResponse, LoginRequest, RegisterRequest, UserPublic
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -192,6 +192,26 @@ def google_callback(
 
     db.commit()
     db.refresh(user)
+
+    oauth_access = str(profile.get("access_token") or "").strip()
+    oauth_refresh = str(profile.get("refresh_token") or "").strip()
+    if oauth_access:
+        cred = db.execute(
+            select(DriveCredential).where(DriveCredential.user_id == user.id)
+        ).scalar_one_or_none()
+        if cred:
+            cred.access_token = oauth_access
+            if oauth_refresh:
+                cred.refresh_token = oauth_refresh
+        else:
+            db.add(
+                DriveCredential(
+                    user_id=user.id,
+                    access_token=oauth_access,
+                    refresh_token=oauth_refresh or None,
+                )
+            )
+        db.commit()
 
     token = create_access_token(user.id, user.email, settings=settings)
     redirect_target = f"{settings.frontend_url.rstrip('/')}/app/ask"

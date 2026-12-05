@@ -55,6 +55,9 @@ class User(Base):
     documents: Mapped[list[Document]] = relationship(
         back_populates="owner", cascade="all, delete-orphan"
     )
+    drive_credential: Mapped[DriveCredential | None] = relationship(
+        back_populates="user", uselist=False, cascade="all, delete-orphan"
+    )
 
 
 class Document(Base):
@@ -158,4 +161,63 @@ class QueryLog(Base):
     error_code: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utc_now, nullable=False
+    )
+
+
+class DriveCredential(Base):
+    """Stores per-user Google Drive OAuth tokens (drive.readonly)."""
+
+    __tablename__ = "drive_credentials"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        unique=True,
+        index=True,
+        nullable=False,
+    )
+    access_token: Mapped[str] = mapped_column(Text, nullable=False)
+    refresh_token: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=_utc_now,
+        onupdate=_utc_now,
+        nullable=False,
+    )
+
+    user: Mapped[User] = relationship(back_populates="drive_credential")
+
+
+class SyncState(Base):
+    """Tracks incremental sync cursor and known file revisions per user/source."""
+
+    __tablename__ = "sync_states"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "source_type",
+            "folder_id",
+            name="uq_sync_state_user_source_folder",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    source_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    folder_id: Mapped[str] = mapped_column(String(255), nullable=False)
+    page_token: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    file_revisions: Mapped[dict[str, str]] = mapped_column(
+        JSON, default=dict, nullable=False
+    )
+    last_synced_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=_utc_now,
+        onupdate=_utc_now,
+        nullable=False,
     )

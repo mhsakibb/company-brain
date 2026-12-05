@@ -144,14 +144,20 @@ def get_current_user(
 
 
 def build_google_authorize_url(settings: Settings) -> str:
-    """Build the Google OAuth 2.0 consent redirect URL."""
+    """Build the Google OAuth 2.0 consent redirect URL with Drive readonly scopes."""
     state = create_oauth_state_token(settings)
+    scopes = (
+        "openid email profile "
+        "https://www.googleapis.com/auth/drive.readonly "
+        "https://www.googleapis.com/auth/drive.metadata.readonly"
+    )
     params = {
         "client_id": settings.google_client_id.strip(),
         "redirect_uri": settings.google_redirect_uri.strip(),
         "response_type": "code",
-        "scope": "openid email profile",
+        "scope": scopes,
         "access_type": "offline",
+        "include_granted_scopes": "true",
         "prompt": "consent",
         "state": state,
     }
@@ -161,7 +167,7 @@ def build_google_authorize_url(settings: Settings) -> str:
 def exchange_google_code_for_userinfo(
     code: str, settings: Settings
 ) -> dict[str, str]:
-    """Exchange Google OAuth authorization code for profile email/name/sub."""
+    """Exchange Google OAuth code for profile info plus Drive access/refresh tokens."""
     with httpx.Client(timeout=15.0) as client:
         token_resp = client.post(
             GOOGLE_TOKEN_URL,
@@ -179,7 +185,8 @@ def exchange_google_code_for_userinfo(
                 detail=f"Google token exchange failed: {token_resp.text}",
             )
 
-        access_token = token_resp.json().get("access_token")
+        token_data = token_resp.json()
+        access_token = token_data.get("access_token")
         if not access_token:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -195,4 +202,35 @@ def exchange_google_code_for_userinfo(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Failed to fetch Google user profile.",
             )
-        return userinfo_resp.json()
+
+        profile = dict(userinfo_resp.json())
+        profile["access_token"] = access_token
+        if token_data.get("refresh_token"):
+            profile["refresh_token"] = token_data["refresh_token"]
+        return profile
+
+
+def refresh_google_access_token(
+    refresh_token: str, settings: Settings
+) -> str | None:
+    """Refresh an expired Google Drive access token using a stored refresh token."""
+    if (
+        not refresh_token
+        or not settings.google_client_id.strip()
+        or not settings.google_client_secret.strip()
+    ):
+        return None
+
+    with httpx.Client(timeout=15.0) as client:
+        resp = client.post(
+            GOOGLE_TOKEN_URL,
+            data={
+                "client_id": settings.google_client_id.strip(),
+                "client_secret": settings.google_client_secret.strip(),
+                "refresh_token": refresh_token,
+                "grant_type": "refresh_token",
+            },
+        )
+        if resp.status_code != 200:
+            return None
+        return resp.json().get("access_token")

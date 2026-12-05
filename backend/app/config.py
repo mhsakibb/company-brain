@@ -27,10 +27,11 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     corpus_dir: str = "/app/corpus"
 
-    # Google OAuth (Step 2)
+    # Google OAuth & Drive (Step 2 & Step 4)
     google_client_id: str = ""
     google_client_secret: str = ""
     google_redirect_uri: str = "http://localhost:8000/auth/google/callback"
+    google_drive_folder_id: str = ""
 
     # Provider selection (switch via PROVIDER in .env without code changes)
     provider: ChatProvider = "gemini"
