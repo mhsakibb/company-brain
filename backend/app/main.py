@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import get_settings
-from app.db import check_postgres, check_qdrant, init_db
+from app.db import check_docling, check_postgres, check_qdrant, init_db
 from app.routes_auth import router as auth_router
 from app.routes_documents import router as documents_router
 
@@ -35,7 +35,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title="Company Brain API",
-    version="2.0.0-step2",
+    version="2.0.0-step3",
     description="Enterprise Agentic RAG backend for Company Brain.",
     lifespan=lifespan,
 )
@@ -85,16 +85,17 @@ def root() -> dict[str, str]:
     """Return basic service metadata."""
     return {
         "service": "company-brain-api",
-        "version": "2.0.0-step2",
+        "version": "2.0.0-step3",
         "provider": settings.provider,
     }
 
 
 @app.get("/health")
 def health() -> dict[str, object]:
-    """Report API, PostgreSQL, and Qdrant health."""
+    """Report API, PostgreSQL, Qdrant, and Docling health."""
     pg_ok, pg_detail = check_postgres(settings)
     qdrant_ok, qdrant_detail = check_qdrant(settings)
+    docling_ok, docling_detail = check_docling(settings)
     overall = "ok" if (pg_ok and qdrant_ok) else "degraded"
 
     return {
@@ -104,5 +105,6 @@ def health() -> dict[str, object]:
         "services": {
             "postgres": {"ok": pg_ok, "detail": pg_detail},
             "qdrant": {"ok": qdrant_ok, "detail": qdrant_detail},
+            "docling": {"ok": docling_ok, "detail": docling_detail},
         },
     }

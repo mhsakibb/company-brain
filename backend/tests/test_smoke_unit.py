@@ -78,6 +78,7 @@ def test_health_endpoint_reports_dependencies() -> None:
     with (
         patch("app.main.check_postgres", return_value=(True, "ok")),
         patch("app.main.check_qdrant", return_value=(True, "ok")),
+        patch("app.main.check_docling", return_value=(True, "ok")),
     ):
         body = health()
 
@@ -85,3 +86,4 @@ def test_health_endpoint_reports_dependencies() -> None:
     assert body["status"] == "ok"
     assert body["services"]["postgres"]["ok"] is True
     assert body["services"]["qdrant"]["ok"] is True
+    assert body["services"]["docling"]["ok"] is True

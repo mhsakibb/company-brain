@@ -82,3 +82,15 @@ def check_qdrant(settings: Settings) -> tuple[bool, str]:
             return False, f"status={response.status_code}"
     except httpx.RequestError as exc:
         return False, str(exc)
+
+
+def check_docling(settings: Settings) -> tuple[bool, str]:
+    """Verify docling-serve HTTP health endpoint."""
+    try:
+        with httpx.Client(timeout=3.0) as client:
+            response = client.get(f"{settings.docling_url.rstrip('/')}/health")
+            if response.status_code == 200:
+                return True, "ok"
+            return False, f"status={response.status_code}"
+    except httpx.RequestError as exc:
+        return False, str(exc)

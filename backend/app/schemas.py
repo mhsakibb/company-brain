@@ -65,3 +65,41 @@ class DocumentsListResponse(BaseModel):
 
     documents: list[DocumentPublic]
     total: int
+
+
+class ChunkPublic(BaseModel):
+    """Public chunk payload returned when inspecting a document's pages."""
+
+    id: str
+    document_id: str
+    page: int
+    heading: str
+    text: str
+    tables_json: list[dict]
+
+
+class UploadedFileResult(BaseModel):
+    """Per-file outcome returned by POST /upload and POST /ingest."""
+
+    filename: str
+    status: str  # "indexed" | "duplicate_skipped" | "error"
+    chunk_count: int = 0
+    document: DocumentPublic | None = None
+    error: str | None = None
+
+
+class UploadResponse(BaseModel):
+    """Response returned after uploading one or more documents."""
+
+    results: list[UploadedFileResult]
+    indexed_count: int
+    duplicate_count: int
+
+
+class IngestRequest(BaseModel):
+    """Request body for POST /ingest from local corpus_dir."""
+
+    filename: str = Field(
+        default="01_travel_and_expense_policy.pdf",
+        description="Relative file in CORPUS_DIR, or 'all' to ingest all files.",
+    )
