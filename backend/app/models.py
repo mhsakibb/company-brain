@@ -221,3 +221,16 @@ class SyncState(Base):
         onupdate=_utc_now,
         nullable=False,
     )
+
+
+class EmbeddingCache(Base):
+    """Caches chunk embedding vectors keyed by SHA-256 content hash."""
+
+    __tablename__ = "embedding_cache"
+
+    content_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    model: Mapped[str] = mapped_column(String(128), nullable=False)
+    vector_json: Mapped[list[float]] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utc_now, nullable=False
+    )

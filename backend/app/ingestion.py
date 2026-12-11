@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -11,7 +12,11 @@ from sqlalchemy.orm import Session
 
 from app.chunking import chunk_extracted_document
 from app.docling_client import DoclingClient
+from app.llm_client import LLMClient, LLMClientError
 from app.models import Chunk, Document, User
+from app.vector_store import QdrantVectorStore, VectorStoreError
+
+logger = logging.getLogger("company_brain")
 
 SUPPORTED_MIME_BY_EXT: dict[str, str] = {
     "pdf": "application/pdf",
@@ -73,6 +78,9 @@ def ingest_bytes(
     revision: str = "rev-1",
     provided_mime: str | None = None,
     docling_client: DoclingClient | None = None,
+    vector_store: QdrantVectorStore | None = None,
+    llm_client: LLMClient | None = None,
+    index_vectors: bool = True,
 ) -> IngestionOutcome:
     """Extract, chunk, and store a document idempotently using SHA-256 checksum."""
     mime = detect_mime_type(filename, provided_mime)
@@ -127,21 +135,36 @@ def ingest_bytes(
         db.add(doc)
         db.flush()
 
+    created_chunks: list[Chunk] = []
     for draft in chunk_drafts:
-        db.add(
-            Chunk(
-                id=f"{doc.id[:8]}-{draft.id}",
-                document_id=doc.id,
-                owner_id=owner.id,
-                page=draft.page,
-                heading=draft.heading,
-                text=draft.text,
-                tables_json=draft.tables_json,
-            )
+        chunk_row = Chunk(
+            id=f"{doc.id[:8]}-{draft.id}",
+            document_id=doc.id,
+            owner_id=owner.id,
+            page=draft.page,
+            heading=draft.heading,
+            text=draft.text,
+            tables_json=draft.tables_json,
         )
+        db.add(chunk_row)
+        created_chunks.append(chunk_row)
 
     db.commit()
     db.refresh(doc)
+
+    if index_vectors and created_chunks:
+        store = vector_store or QdrantVectorStore()
+        try:
+            store.upsert_document_chunks(
+                db=db,
+                document=doc,
+                chunks=created_chunks,
+                llm_client=llm_client,
+            )
+            db.commit()
+        except (VectorStoreError, LLMClientError) as exc:
+            db.rollback()
+            logger.warning("Deferred vector indexing for %s: %s", doc.id, exc)
 
     return IngestionOutcome(
         status="indexed",

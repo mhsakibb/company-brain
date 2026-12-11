@@ -16,6 +16,7 @@ from app.config import get_settings
 from app.db import check_docling, check_postgres, check_qdrant, init_db
 from app.routes_auth import router as auth_router
 from app.routes_documents import router as documents_router
+from app.routes_search import router as search_router
 from app.routes_sync import router as sync_router
 
 settings = get_settings()
@@ -36,7 +37,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title="Company Brain API",
-    version="2.0.0-step4",
+    version="2.0.0-step5",
     description="Enterprise Agentic RAG backend for Company Brain.",
     lifespan=lifespan,
 )
@@ -52,6 +53,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(documents_router)
 app.include_router(sync_router)
+app.include_router(search_router)
 
 
 @app.middleware("http")
@@ -87,7 +89,7 @@ def root() -> dict[str, str]:
     """Return basic service metadata."""
     return {
         "service": "company-brain-api",
-        "version": "2.0.0-step4",
+        "version": "2.0.0-step5",
         "provider": settings.provider,
     }
 

@@ -154,3 +154,36 @@ class SyncStatusResponse(BaseModel):
     drive_connected: bool
     default_drive_folder_id: str
     states: list[SyncStatePublic]
+
+
+class SearchResultItem(BaseModel):
+    """Single hybrid retrieval result returned by GET /search."""
+
+    doc: str
+    doc_id: str
+    chunk_id: str
+    page: int
+    heading: str
+    snippet: str
+    score: float
+    source_type: str
+    mime: str
+    matched_by: list[str]
+
+
+class SearchResponse(BaseModel):
+    """Response envelope for GET /search."""
+
+    query: str
+    total: int
+    retrieval_mode: str
+    results: list[SearchResultItem]
+
+
+class ReindexResponse(BaseModel):
+    """Summary returned by POST /search/reindex."""
+
+    documents_processed: int
+    chunks_indexed: int
+    cache_hits: int
+    api_embedded: int
