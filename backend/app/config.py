@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     google_redirect_uri: str = "http://localhost:8000/auth/google/callback"
     google_drive_folder_id: str = ""
 
+    # MCP Integration (Step 6)
+    mcp_fetch_enabled: bool = True
+    mcp_max_tool_calls: int = 2
+
     # Provider selection (switch via PROVIDER in .env without code changes)
     provider: ChatProvider = "gemini"
     embedding_provider: EmbeddingProvider = "gemini"

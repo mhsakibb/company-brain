@@ -9,6 +9,9 @@ psycopg2-binary==2.9.11
 python-multipart==0.0.22
 bcrypt==5.0.0
 python-jose==3.5.0
+langgraph==1.2.5
+langchain-core==1.4.7
+mcp-server-fetch==2026.12.11
 black==26.1.0
 flake8==7.3.0
 pytest==9.0.2

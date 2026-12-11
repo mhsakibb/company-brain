@@ -187,3 +187,56 @@ class ReindexResponse(BaseModel):
     chunks_indexed: int
     cache_hits: int
     api_embedded: int
+
+
+class AskRequest(BaseModel):
+    """Request body for POST /ask."""
+
+    question: str = Field(min_length=1, max_length=2000)
+    k: int = Field(default=5, ge=1, le=10)
+
+
+class CitationItem(BaseModel):
+    """Verified source citation returned by POST /ask."""
+
+    index: int
+    doc_id: str
+    doc_title: str
+    page: int
+    chunk_id: str
+    snippet: str
+    source_type: str
+
+
+class McpCallRecord(BaseModel):
+    """Telemetry record for an MCP tool invocation."""
+
+    server_name: str
+    tool_name: str
+    latency_ms: int
+    status: str
+
+
+class AskRetrievalMeta(BaseModel):
+    """Explanation metadata for how an answer was produced."""
+
+    retrieval: str
+    fusion: str
+    chunks_used: str
+    permission: str
+    latency_ms: int
+    tokens: int
+    model: str
+    provider: str
+    sources_used: list[str]
+    mcp_calls: list[McpCallRecord] = Field(default_factory=list)
+
+
+class AskResponse(BaseModel):
+    """Grounded Q&A response returned by POST /ask."""
+
+    trace_id: str
+    answer: str
+    status: str  # "grounded" | "refusal" | "no_access"
+    citations: list[CitationItem]
+    retrieval_meta: AskRetrievalMeta
