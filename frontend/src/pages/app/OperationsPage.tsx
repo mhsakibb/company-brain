@@ -1,62 +1,12 @@
-import { useMemo } from "react";
-
 import { useNavigate } from "react-router";
 
 import PageHeader from "@/components/layout/PageHeader";
 import { useBrain } from "@/context/useBrain";
 import { cn } from "@/lib/utils";
 
-function computeMedian(values: number[]): number {
-  if (values.length === 0) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  if (sorted.length % 2 === 1) return sorted[mid];
-  return Number(((sorted[mid - 1] + sorted[mid]) / 2).toFixed(1));
-}
-
 export default function OperationsPage() {
   const navigate = useNavigate();
-  const { operationLogs } = useBrain();
-
-  const metrics = useMemo(() => {
-    const answerable = operationLogs.filter(
-      (entry) => entry.topDocument !== "—"
-    );
-    const refusals = operationLogs.filter(
-      (entry) => entry.topDocument === "—"
-    );
-
-    const hitCount = answerable.filter((entry) => entry.hitAt5).length;
-    const hitRate =
-      answerable.length > 0
-        ? Math.round((hitCount / answerable.length) * 100)
-        : 0;
-
-    const citedAccurateCount = answerable.filter(
-      (entry) => entry.citationAccurate
-    ).length;
-    const citationAccuracy =
-      answerable.length > 0
-        ? Math.round((citedAccurateCount / answerable.length) * 100)
-        : 0;
-
-    const refusalsPassed = refusals.filter(
-      (entry) => entry.refusalCorrect
-    ).length;
-
-    const p50Latency = computeMedian(
-      operationLogs.map((entry) => entry.latencySec)
-    );
-
-    return {
-      hitRate,
-      citationAccuracy,
-      refusalsPassed,
-      refusalsTotal: refusals.length,
-      p50Latency,
-      totalSampled: operationLogs.length,
-    };
-  }, [operationLogs]);
+  const { opsMetrics } = useBrain();
 
   return (
     <div>
@@ -72,32 +22,34 @@ export default function OperationsPage() {
       >
         <KpiCard
           label="HIT@5"
-          value={`${metrics.hitRate}%`}
+          value={`${opsMetrics.hit_at_5_pct}%`}
           subtitle="target 70%"
-          tone={metrics.hitRate >= 70 ? "good" : "warn"}
+          tone={opsMetrics.hit_at_5_pct >= 70 ? "good" : "warn"}
         />
         <KpiCard
           label="CITATION ACCURACY"
-          value={`${metrics.citationAccuracy}%`}
+          value={`${opsMetrics.citation_accuracy_pct}%`}
           subtitle="target 80%"
-          tone={metrics.citationAccuracy >= 80 ? "good" : "warn"}
+          tone={opsMetrics.citation_accuracy_pct >= 80 ? "good" : "warn"}
         />
         <KpiCard
           label="REFUSALS CORRECT"
-          value={`${metrics.refusalsPassed}/${metrics.refusalsTotal}`}
+          value={`${opsMetrics.refusals_correct}/${opsMetrics.refusals_total}`}
           subtitle={
-            metrics.refusalsPassed === metrics.refusalsTotal
+            opsMetrics.refusals_correct === opsMetrics.refusals_total
               ? "no false refusals"
               : "review refusal cases"
           }
           tone={
-            metrics.refusalsPassed === metrics.refusalsTotal ? "good" : "warn"
+            opsMetrics.refusals_correct === opsMetrics.refusals_total
+              ? "good"
+              : "warn"
           }
         />
         <KpiCard
           label="P50 LATENCY"
-          value={`${metrics.p50Latency.toFixed(1)} s`}
-          subtitle={`${metrics.totalSampled} questions sampled`}
+          value={`${opsMetrics.p50_latency_sec.toFixed(1)} s`}
+          subtitle={`${opsMetrics.total_sampled} questions sampled`}
           tone="neutral"
         />
       </section>
@@ -110,7 +62,7 @@ export default function OperationsPage() {
           </h2>
 
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-            429 errors: 0
+            429 errors: {opsMetrics.errors_429_count}
           </span>
         </div>
 
@@ -129,7 +81,7 @@ export default function OperationsPage() {
             </thead>
 
             <tbody className="divide-y divide-slate-100 text-[13px]">
-              {operationLogs.map((entry) => (
+              {opsMetrics.recent_questions.map((entry) => (
                 <tr
                   key={entry.id}
                   onClick={() => navigate("/app/ask")}
@@ -142,13 +94,13 @@ export default function OperationsPage() {
                     {entry.question}
                   </td>
                   <td className="px-4 py-3.5 text-slate-600">
-                    {entry.topDocument}
+                    {entry.top_document}
                   </td>
                   <td className="px-4 py-3.5 tabular-nums text-slate-600">
-                    {entry.citationsCount}
+                    {entry.citations_count}
                   </td>
                   <td className="px-4 py-3.5 tabular-nums text-slate-600">
-                    {entry.latencySec.toFixed(1)} s
+                    {entry.latency_sec.toFixed(2)} s
                   </td>
                   <td className="px-5 py-3.5 tabular-nums text-slate-600">
                     {entry.tokens.toLocaleString()}
@@ -161,7 +113,7 @@ export default function OperationsPage() {
 
         {/* Mobile stacked list (375px - 639px) */}
         <div className="divide-y divide-slate-100 sm:hidden">
-          {operationLogs.map((entry) => (
+          {opsMetrics.recent_questions.map((entry) => (
             <button
               key={entry.id}
               type="button"
@@ -178,19 +130,26 @@ export default function OperationsPage() {
               </div>
 
               <p className="text-xs text-slate-600">
-                Top doc: {entry.topDocument}
+                Top doc: {entry.top_document}
               </p>
 
               <div className="flex flex-wrap items-center gap-3 text-[11px] tabular-nums text-slate-500">
-                <span>{entry.citationsCount} citations</span>
+                <span>{entry.citations_count} citations</span>
                 <span>·</span>
-                <span>{entry.latencySec.toFixed(1)} s</span>
+                <span>{entry.latency_sec.toFixed(2)} s</span>
                 <span>·</span>
                 <span>{entry.tokens.toLocaleString()} tokens</span>
               </div>
             </button>
           ))}
         </div>
+
+        {opsMetrics.recent_questions.length === 0 && (
+          <div className="px-6 py-10 text-center text-xs text-slate-500">
+            No questions recorded yet. Ask a question in the Ask tab to populate
+            operations metrics.
+          </div>
+        )}
       </section>
     </div>
   );

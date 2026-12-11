@@ -7,7 +7,7 @@ interface PageHeaderProps {
 export default function PageHeader({
   title,
   description,
-  badgeText = "Demo data",
+  badgeText = "Live API",
 }: PageHeaderProps) {
   return (
     <header className="mb-5 flex flex-wrap items-start justify-between gap-3 sm:mb-6">
@@ -18,8 +18,8 @@ export default function PageHeader({
         <p className="mt-0.5 text-[13.5px] text-slate-500">{description}</p>
       </div>
 
-      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#f2dca8] bg-[#fef6e6] px-3 py-1 text-xs font-medium text-[#8a5a00]">
-        <span className="h-1.5 w-1.5 rounded-full bg-[#d98a16]" />
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
         {badgeText}
       </span>
     </header>

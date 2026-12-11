@@ -12,8 +12,8 @@ import { Link } from "react-router";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { useBrain } from "@/context/useBrain";
-import type { UploadAttemptResult } from "@/lib/uploadPipeline";
 import { cn } from "@/lib/utils";
+import type { UploadAttemptResult } from "@/types/brain";
 
 const ACCEPTED_TYPES =
   ".pdf,.docx,.pptx,.xlsx,.csv,.txt,.md,.html,.png,.jpg,.jpeg,.webp";
@@ -59,12 +59,11 @@ export default function UploadPage() {
         description="Same pipeline as Drive: extract, chunk, deduplicate, index."
       />
 
-      {/* Main upload card matching demo layout */}
       <section className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-6">
         <div
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
+          onDrop={(e) => void handleDrop(e)}
           className={cn(
             "rounded-xl border-2 border-dashed px-4 py-12 text-center transition-colors sm:px-8 sm:py-14",
             isDragging
@@ -77,7 +76,7 @@ export default function UploadPage() {
             type="file"
             multiple
             accept={ACCEPTED_TYPES}
-            onChange={handleFileChange}
+            onChange={(e) => void handleFileChange(e)}
             className="hidden"
           />
 
@@ -99,7 +98,7 @@ export default function UploadPage() {
             {isUploading ? (
               <>
                 <Loader2 size={15} className="mr-1.5 animate-spin" />
-                Processing...
+                Extracting & indexing...
               </>
             ) : (
               "Choose files"
@@ -113,7 +112,6 @@ export default function UploadPage() {
         </p>
       </section>
 
-      {/* Live ingestion & deduplication feedback */}
       {uploadHistory.length > 0 && (
         <section className="mt-5 overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5 sm:px-5">
@@ -164,18 +162,13 @@ function UploadActivityRow({ item }: { item: UploadAttemptResult }) {
   return (
     <li className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="truncate text-[13px] font-medium text-slate-800">
-            {item.fileName}
-          </span>
-          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
-            {item.typeLabel} · {item.sizeLabel}
-          </span>
-        </div>
+        <span className="block truncate text-[13px] font-medium text-slate-800">
+          {item.fileName}
+        </span>
 
         <p className="mt-1 text-xs text-slate-500">{item.message}</p>
 
-        {item.checksum !== "—" && (
+        {item.checksum && (
           <p className="mt-0.5 font-mono text-[11px] text-slate-400">
             checksum: {item.checksum.slice(0, 12)}...
           </p>
@@ -197,27 +190,21 @@ function UploadActivityRow({ item }: { item: UploadAttemptResult }) {
 
 function getOutcomeBadge(outcome: UploadAttemptResult["outcome"]) {
   switch (outcome) {
-    case "processing":
-      return {
-        label: "Processing",
-        classes: "bg-slate-100 text-slate-700",
-        icon: <Loader2 size={12} className="animate-spin" />,
-      };
     case "indexed":
       return {
         label: "Indexed",
         classes: "bg-emerald-50 text-emerald-700",
         icon: <CheckCircle2 size={12} />,
       };
-    case "duplicate":
+    case "duplicate_skipped":
       return {
         label: "Duplicate skipped",
         classes: "bg-amber-50 text-amber-800",
         icon: <CopyCheck size={12} />,
       };
-    case "unsupported":
+    case "error":
       return {
-        label: "Unsupported",
+        label: "Error",
         classes: "bg-rose-50 text-rose-700",
         icon: <AlertCircle size={12} />,
       };

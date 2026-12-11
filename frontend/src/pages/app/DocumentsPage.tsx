@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 
-import { Search } from "lucide-react";
+import { RefreshCw, Search } from "lucide-react";
 
 import DocumentDetailModal from "@/components/documents/DocumentDetailModal";
 import PageHeader from "@/components/layout/PageHeader";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useBrain } from "@/context/useBrain";
 import { cn } from "@/lib/utils";
@@ -24,8 +25,19 @@ const STATUS_PILL_STYLES: Record<DocumentStatus, string> = {
   processing: "bg-slate-100 text-slate-600",
 };
 
+function shortTypeFromMime(mime: string, path: string): string {
+  const ext = path.split(".").pop()?.toUpperCase();
+  if (ext && ext.length <= 5) return ext;
+  if (mime.includes("pdf")) return "PDF";
+  if (mime.includes("word")) return "DOCX";
+  if (mime.includes("sheet")) return "XLSX";
+  if (mime.includes("presentation")) return "PPTX";
+  if (mime.includes("csv")) return "CSV";
+  return "FILE";
+}
+
 export default function DocumentsPage() {
-  const { visibleDocuments } = useBrain();
+  const { documents, currentUser, syncSource, isSyncing } = useBrain();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<DocumentStatus | "all">(
@@ -34,33 +46,36 @@ export default function DocumentsPage() {
   const [selectedDoc, setSelectedDoc] = useState<BrainDocument | null>(null);
 
   const readyCount = useMemo(
-    () => visibleDocuments.filter((doc) => doc.status === "ready").length,
-    [visibleDocuments]
+    () => documents.filter((doc) => doc.status === "ready").length,
+    [documents]
   );
 
   const processingCount = useMemo(
-    () => visibleDocuments.filter((doc) => doc.status === "processing").length,
-    [visibleDocuments]
+    () => documents.filter((doc) => doc.status === "processing").length,
+    [documents]
   );
+
+  const ownerDisplay = currentUser?.name ?? "Owner";
 
   const filteredDocuments = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    return visibleDocuments.filter((doc) => {
+    return documents.filter((doc) => {
       if (statusFilter !== "all" && doc.status !== statusFilter) {
         return false;
       }
 
       if (!query) return true;
 
+      const typeLabel = shortTypeFromMime(doc.mime, doc.path).toLowerCase();
       return (
         doc.title.toLowerCase().includes(query) ||
-        doc.ownerName.toLowerCase().includes(query) ||
-        doc.typeLabel.toLowerCase().includes(query) ||
-        doc.source.toLowerCase().includes(query)
+        ownerDisplay.toLowerCase().includes(query) ||
+        typeLabel.includes(query) ||
+        doc.source_type.toLowerCase().includes(query)
       );
     });
-  }, [visibleDocuments, searchQuery, statusFilter]);
+  }, [documents, searchQuery, statusFilter, ownerDisplay]);
 
   function toggleStatusFilter(target: DocumentStatus) {
     setStatusFilter((prev) => (prev === target ? "all" : target));
@@ -74,7 +89,6 @@ export default function DocumentsPage() {
       />
 
       <section className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
-        {/* Top toolbar */}
         <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="relative w-full sm:max-w-[290px]">
             <Search
@@ -115,6 +129,20 @@ export default function DocumentsPage() {
             >
               {processingCount} processing
             </button>
+
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSyncing}
+              onClick={() => void syncSource("fixture")}
+              className="h-7 gap-1.5 rounded-full border-slate-200 px-3 text-xs text-slate-700"
+            >
+              <RefreshCw
+                size={12}
+                className={isSyncing ? "animate-spin" : ""}
+              />
+              {isSyncing ? "Syncing..." : "Sync corpus"}
+            </Button>
           </div>
         </div>
 
@@ -134,122 +162,121 @@ export default function DocumentsPage() {
             </thead>
 
             <tbody className="divide-y divide-slate-100 text-[13px]">
-              {filteredDocuments.map((doc) => (
-                <tr
-                  key={doc.id}
-                  onClick={() => setSelectedDoc(doc)}
-                  className="cursor-pointer transition-colors hover:bg-slate-50/80"
-                >
-                  <td className="px-5 py-3.5 font-medium text-slate-800">
-                    {doc.title}
-                  </td>
-                  <td className="px-4 py-3.5 text-slate-600">
-                    {doc.typeLabel}
-                  </td>
-                  <td className="px-4 py-3.5 tabular-nums text-slate-600">
-                    {doc.pages}
-                  </td>
-                  <td className="px-4 py-3.5 text-slate-600">
-                    {doc.ownerName}
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <span
-                      className={cn(
-                        "inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium",
-                        SOURCE_PILL_STYLES[doc.source]
-                      )}
-                    >
-                      {doc.source}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3.5 tabular-nums text-slate-500">
-                    {doc.updatedAt}
-                  </td>
-                  <td className="px-5 py-3.5">
-                    <span
-                      className={cn(
-                        "inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium",
-                        STATUS_PILL_STYLES[doc.status]
-                      )}
-                    >
-                      {doc.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
+              {filteredDocuments.map((doc) => {
+                const typeLabel = shortTypeFromMime(doc.mime, doc.path);
+                return (
+                  <tr
+                    key={doc.id}
+                    onClick={() => setSelectedDoc(doc)}
+                    className="cursor-pointer transition-colors hover:bg-slate-50/80"
+                  >
+                    <td className="px-5 py-3.5 font-medium text-slate-800">
+                      {doc.title}
+                    </td>
+                    <td className="px-4 py-3.5 text-slate-600">{typeLabel}</td>
+                    <td className="px-4 py-3.5 tabular-nums text-slate-600">
+                      {doc.pages}
+                    </td>
+                    <td className="px-4 py-3.5 text-slate-600">
+                      {ownerDisplay}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <span
+                        className={cn(
+                          "inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium",
+                          SOURCE_PILL_STYLES[doc.source_type] ??
+                            SOURCE_PILL_STYLES.upload
+                        )}
+                      >
+                        {doc.source_type}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 tabular-nums text-slate-500">
+                      {doc.updated_at.slice(0, 10)}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <span
+                        className={cn(
+                          "inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium",
+                          STATUS_PILL_STYLES[doc.status] ??
+                            STATUS_PILL_STYLES.ready
+                        )}
+                      >
+                        {doc.status}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
 
         {/* Mobile stacked list (375px - 639px) */}
         <div className="divide-y divide-slate-100 sm:hidden">
-          {filteredDocuments.map((doc) => (
-            <button
-              key={doc.id}
-              type="button"
-              onClick={() => setSelectedDoc(doc)}
-              className="flex w-full flex-col gap-2 px-4 py-3.5 text-left transition hover:bg-slate-50"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-[13.5px] font-medium text-slate-900">
-                  {doc.title}
-                </span>
-                <span
-                  className={cn(
-                    "shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium",
-                    STATUS_PILL_STYLES[doc.status]
-                  )}
-                >
-                  {doc.status}
-                </span>
-              </div>
+          {filteredDocuments.map((doc) => {
+            const typeLabel = shortTypeFromMime(doc.mime, doc.path);
+            return (
+              <button
+                key={doc.id}
+                type="button"
+                onClick={() => setSelectedDoc(doc)}
+                className="flex w-full flex-col gap-2 px-4 py-3.5 text-left transition hover:bg-slate-50"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-[13.5px] font-medium text-slate-900">
+                    {doc.title}
+                  </span>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium",
+                      STATUS_PILL_STYLES[doc.status] ??
+                        STATUS_PILL_STYLES.ready
+                    )}
+                  >
+                    {doc.status}
+                  </span>
+                </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <span>{doc.typeLabel}</span>
-                <span>·</span>
-                <span>{doc.pages} pages</span>
-                <span>·</span>
-                <span>{doc.ownerName}</span>
-              </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                  <span>{typeLabel}</span>
+                  <span>·</span>
+                  <span>{doc.pages} pages</span>
+                  <span>·</span>
+                  <span>{ownerDisplay}</span>
+                </div>
 
-              <div className="flex items-center justify-between text-xs">
-                <span
-                  className={cn(
-                    "inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium",
-                    SOURCE_PILL_STYLES[doc.source]
-                  )}
-                >
-                  {doc.source}
-                </span>
-                <span className="tabular-nums text-slate-400">
-                  {doc.updatedAt}
-                </span>
-              </div>
-            </button>
-          ))}
+                <div className="flex items-center justify-between text-xs">
+                  <span
+                    className={cn(
+                      "inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium",
+                      SOURCE_PILL_STYLES[doc.source_type] ??
+                        SOURCE_PILL_STYLES.upload
+                    )}
+                  >
+                    {doc.source_type}
+                  </span>
+                  <span className="tabular-nums text-slate-400">
+                    {doc.updated_at.slice(0, 10)}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Empty filter state */}
         {filteredDocuments.length === 0 && (
           <div className="px-6 py-10 text-center">
             <p className="text-sm font-medium text-slate-700">
-              No matching documents found
+              {documents.length === 0
+                ? "No documents indexed for this account yet"
+                : "No matching documents found"}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Try adjusting your search query or status filter.
+              {documents.length === 0
+                ? "Click Sync corpus above or upload files in the Upload tab."
+                : "Try adjusting your search query or status filter."}
             </p>
-            {(searchQuery || statusFilter !== "all") && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery("");
-                  setStatusFilter("all");
-                }}
-                className="mt-3 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-              >
-                Clear filters
-              </button>
-            )}
           </div>
         )}
       </section>

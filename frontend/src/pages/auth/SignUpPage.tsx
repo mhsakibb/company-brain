@@ -20,9 +20,10 @@ export default function SignUpPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
@@ -46,17 +47,15 @@ export default function SignUpPage() {
       return;
     }
 
-    const result = signUp(name, email, password);
+    setIsSubmitting(true);
+    const result = await signUp(name, email, password);
+    setIsSubmitting(false);
+
     if (!result.ok) {
       setError(result.error ?? "Unable to create account.");
       return;
     }
 
-    navigate("/app/ask");
-  }
-
-  function handleGoogleSignUp() {
-    signInWithGoogle();
     navigate("/app/ask");
   }
 
@@ -71,7 +70,7 @@ export default function SignUpPage() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
+      <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-3.5">
         <div className="space-y-1.5">
           <Label
             htmlFor="signup-name"
@@ -164,9 +163,10 @@ export default function SignUpPage() {
 
         <Button
           type="submit"
+          disabled={isSubmitting}
           className="h-10 w-full rounded-lg bg-[#164470] text-sm font-medium text-white hover:bg-[#12385d]"
         >
-          Create account
+          {isSubmitting ? "Creating account..." : "Create account"}
         </Button>
       </form>
 
@@ -179,7 +179,7 @@ export default function SignUpPage() {
       <Button
         type="button"
         variant="outline"
-        onClick={handleGoogleSignUp}
+        onClick={signInWithGoogle}
         className="h-10 w-full rounded-lg border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50"
       >
         Continue with Google

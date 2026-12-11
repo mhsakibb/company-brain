@@ -2,57 +2,60 @@ export type DocumentSource = "drive" | "upload" | "fixture";
 
 export type DocumentStatus = "ready" | "processing";
 
-export interface DocumentPageContent {
-  page: number;
-  heading: string;
-  body: string;
-  highlightText?: string;
-}
-
 export interface BrainDocument {
   id: string;
-  sourceId: string;
-  driveFileId: string | null;
+  source_id: string;
+  drive_file_id: string | null;
   revision: string;
   title: string;
   path: string;
-  typeLabel: string;
   mime: string;
-  pages: number;
-  ownerId: string;
-  ownerName: string;
+  source_type: DocumentSource;
+  owner_id: string;
   acl: string[];
-  source: DocumentSource;
-  updatedAt: string;
-  status: DocumentStatus;
+  pages: number;
   checksum: string;
-  pageContents: DocumentPageContent[];
+  status: DocumentStatus;
+  updated_at: string;
+}
+
+export interface DocumentChunk {
+  id: string;
+  document_id: string;
+  page: number;
+  heading: string;
+  text: string;
+  tables_json: Array<Record<string, unknown>>;
 }
 
 export interface Citation {
-  id: string;
   index: number;
-  docId: string;
-  docTitle: string;
+  doc_id: string;
+  doc_title: string;
   page: number;
+  chunk_id: string;
   snippet: string;
-  highlightText: string;
-  fullPageText: string;
-  pageHeading: string;
-  source: DocumentSource;
-  totalPages: number;
-  ownerName: string;
+  source_type: DocumentSource;
+}
+
+export interface McpCallRecord {
+  server_name: string;
+  tool_name: string;
+  latency_ms: number;
+  status: string;
 }
 
 export interface RetrievalMeta {
   retrieval: string;
   fusion: string;
-  rerank: string;
-  chunksUsed: string;
+  chunks_used: string;
   permission: string;
-  latencySec: number;
+  latency_ms: number;
   tokens: number;
-  sourcesUsed: DocumentSource[];
+  model: string;
+  provider: string;
+  sources_used: string[];
+  mcp_calls: McpCallRecord[];
 }
 
 export interface ChatMessage {
@@ -65,24 +68,55 @@ export interface ChatMessage {
   retrievalMeta?: RetrievalMeta;
 }
 
-export interface OperationLogEntry {
+export interface OpsQuestionLog {
   id: string;
   time: string;
   question: string;
-  topDocument: string;
-  citationsCount: number;
-  latencySec: number;
+  top_document: string;
+  citations_count: number;
+  latency_sec: number;
   tokens: number;
-  hitAt5: boolean;
-  citationAccurate: boolean;
-  refusalCorrect: boolean;
+  provider: string;
+  error_code: number | null;
+}
+
+export interface OpsMetrics {
+  hit_at_5_pct: number;
+  citation_accuracy_pct: number;
+  refusals_correct: number;
+  refusals_total: number;
+  p50_latency_sec: number;
+  total_sampled: number;
+  errors_429_count: number;
+  recent_questions: OpsQuestionLog[];
 }
 
 export interface UserAccount {
   id: string;
-  name: string;
   email: string;
-  password: string;
-  initials: string;
-  roleLabel: string;
+  name: string;
+  auth_provider: string;
+  role: string;
+  created_at: string;
+}
+
+export interface UploadAttemptResult {
+  id: string;
+  fileName: string;
+  outcome: "indexed" | "duplicate_skipped" | "error";
+  chunkCount: number;
+  checksum?: string;
+  message: string;
+}
+
+export interface SyncStatusData {
+  drive_connected: boolean;
+  default_drive_folder_id: string;
+  states: Array<{
+    source_type: string;
+    folder_id: string;
+    page_token: string | null;
+    tracked_files: number;
+    last_synced_at: string;
+  }>;
 }

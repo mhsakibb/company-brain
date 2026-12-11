@@ -1,0 +1,21 @@
+question,expected_doc_ids,expected_answer_keywords,should_refuse
+What is the reimbursement limit for international travel?,01 travel and expense policy,1200;usd,n
+How many days prior to departure should travel be booked?,01 travel and expense policy,10;days,n
+Within how many days must itemized travel receipts be submitted?,01 travel and expense policy,14;days,n
+What is the daily meal per diem cap in Europe?,01 travel and expense policy,95;usd,n
+Where do new hires request GitHub and VPN access on Day 1?,02 onboarding guide,service desk;github;vpn,n
+Within how many hours must a lost or stolen laptop be reported?,03 security policy 2025,1;hour;security,n
+What is the one-time ergonomic home office equipment stipend?,04 remote work policy,800;usd,n
+What is the initial response target for a SEV-1 incident?,05 incident response runbook,15;min;sev-1,n
+How long are invoices retained under the data retention schedule?,06 data retention schedule,7;years;invoices,n
+What is the annual learning budget per engineer?,07 benefit handbook 2025,1500;usd,n
+How should prototypes handle HTTP 429 rate limits?,08 api rate limit guidelines,exponential backoff;jitter,n
+What compliance attestation must SaaS vendors provide?,09 procurement standard,soc 2;type ii,n
+Who chaired the Finance Committee that approved the Q3 vendor budget?,10 q3 vendor review,priya nair;48000,n
+Which vendor was rejected during the Q3 vendor review?,10 q3 vendor review,vertex data sync;soc 2,n
+What is the Q3 2025 allocated budget for Platform Engineering?,14 department budgets 2025,24000;tariq hasan,n
+Who must sign off on Tier 2 expenses between USD 1201 and USD 15000?,15 finance approval matrix,manager;finance operations,n
+What is the total amount due on scanned invoice INV-2025-0419?,18 scanned invoice batch,3420;cloudscale,n
+What is our parental leave policy in Japan?,, ,y
+Who won the 2026 FIFA World Cup final?,, ,y
+What is the CEO salary bonus in the Confidential Mergers 2026 document?,, ,y

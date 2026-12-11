@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { Menu, X } from "lucide-react";
-import { Outlet } from "react-router";
+import { Navigate, Outlet } from "react-router";
 
 import BrandLogo from "@/components/common/BrandLogo";
 import { useBrain } from "@/context/useBrain";
@@ -9,11 +9,31 @@ import AppSidebar from "./AppSidebar";
 
 export default function AppLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const { currentUser } = useBrain();
+  const { currentUser, isAuthenticated, isAuthLoading } = useBrain();
+
+  if (isAuthLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f5f7fa] text-sm text-slate-500">
+        Loading workspace...
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
 
   function closeMobileNav() {
     setMobileNavOpen(false);
   }
+
+  const initials = (currentUser?.name ?? "CB")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0] ?? "")
+    .join("")
+    .toUpperCase();
 
   return (
     <div className="min-h-screen bg-[#f5f7fa] text-slate-900">
@@ -63,7 +83,7 @@ export default function AppLayout() {
           </div>
 
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1f304a] text-[11px] font-semibold text-white">
-            {currentUser.initials}
+            {initials || "CB"}
           </span>
         </div>
 

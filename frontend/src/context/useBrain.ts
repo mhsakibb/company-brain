@@ -1,10 +1,12 @@
 import { createContext, useContext } from "react";
 
-import type { UploadAttemptResult } from "@/lib/uploadPipeline";
 import type {
   BrainDocument,
   ChatMessage,
-  OperationLogEntry,
+  DocumentChunk,
+  OpsMetrics,
+  SyncStatusData,
+  UploadAttemptResult,
   UserAccount,
 } from "@/types/brain";
 
@@ -14,26 +16,32 @@ export interface AuthActionResult {
 }
 
 export interface BrainContextValue {
-  currentUser: UserAccount;
-  users: UserAccount[];
+  currentUser: UserAccount | null;
+  isAuthLoading: boolean;
   isAuthenticated: boolean;
   documents: BrainDocument[];
-  visibleDocuments: BrainDocument[];
   messages: ChatMessage[];
-  operationLogs: OperationLogEntry[];
+  opsMetrics: OpsMetrics;
+  syncStatus: SyncStatusData | null;
   uploadHistory: UploadAttemptResult[];
   isAsking: boolean;
   isUploading: boolean;
-  resetNotice: string;
-  signIn: (email: string, password: string) => AuthActionResult;
+  isSyncing: boolean;
+  syncNotice: string;
+  signIn: (email: string, password: string) => Promise<AuthActionResult>;
   signInWithGoogle: () => void;
-  signUp: (name: string, email: string, password: string) => AuthActionResult;
-  signOut: () => void;
-  switchUser: (userId: string) => void;
+  signUp: (
+    name: string,
+    email: string,
+    password: string
+  ) => Promise<AuthActionResult>;
+  signOut: () => Promise<void>;
   askQuestion: (question: string) => Promise<void>;
   uploadFiles: (files: FileList | File[]) => Promise<void>;
+  syncSource: (source: "fixture" | "drive") => Promise<void>;
+  fetchDocumentChunks: (docId: string) => Promise<DocumentChunk[]>;
+  refreshWorkspace: () => Promise<void>;
   clearUploadHistory: () => void;
-  resetDemo: () => void;
 }
 
 export const BrainContext = createContext<BrainContextValue | null>(null);

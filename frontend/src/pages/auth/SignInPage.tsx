@@ -15,12 +15,13 @@ export default function SignInPage() {
   const navigate = useNavigate();
   const { signIn, signInWithGoogle } = useBrain();
 
-  const [email, setEmail] = useState("mhsakib@gmail.com");
-  const [password, setPassword] = useState("12345678");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
@@ -34,17 +35,15 @@ export default function SignInPage() {
       return;
     }
 
-    const result = signIn(email, password);
+    setIsSubmitting(true);
+    const result = await signIn(email, password);
+    setIsSubmitting(false);
+
     if (!result.ok) {
       setError(result.error ?? "Unable to sign in.");
       return;
     }
 
-    navigate("/app/ask");
-  }
-
-  function handleGoogleSignIn() {
-    signInWithGoogle();
     navigate("/app/ask");
   }
 
@@ -59,7 +58,7 @@ export default function SignInPage() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+      <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
         <div className="space-y-1.5">
           <Label
             htmlFor="signin-email"
@@ -70,7 +69,7 @@ export default function SignInPage() {
           <Input
             id="signin-email"
             type="email"
-            placeholder="mhsakib@gmail.com"
+            placeholder="name@company.com"
             autoComplete="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
@@ -126,9 +125,10 @@ export default function SignInPage() {
 
         <Button
           type="submit"
+          disabled={isSubmitting}
           className="h-10 w-full rounded-lg bg-[#164470] text-sm font-medium text-white hover:bg-[#12385d]"
         >
-          Continue
+          {isSubmitting ? "Signing in..." : "Continue"}
         </Button>
       </form>
 
@@ -141,7 +141,7 @@ export default function SignInPage() {
       <Button
         type="button"
         variant="outline"
-        onClick={handleGoogleSignIn}
+        onClick={signInWithGoogle}
         className="h-10 w-full gap-2.5 rounded-lg border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50"
       >
         <GoogleGlyph />
@@ -156,8 +156,6 @@ export default function SignInPage() {
         >
           Create one
         </Link>
-        {" · "}
-        <span className="text-slate-400">Demo: mhsakib@gmail.com</span>
       </p>
     </div>
   );
@@ -165,11 +163,7 @@ export default function SignInPage() {
 
 function GoogleGlyph() {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="h-4 w-4 shrink-0"
-    >
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0">
       <path
         fill="#4285F4"
         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"

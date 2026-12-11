@@ -4,7 +4,7 @@ up:
 	docker compose up --build -d
 
 up-lite:
-	docker compose --profile lite up --build -d
+	docker compose up --build -d postgres qdrant docling api frontend
 
 down:
 	docker compose down
@@ -18,17 +18,17 @@ smoke:
 seed:
 	python scripts/generate_corpus.py
 
+eval:
+	docker compose exec api python -m app.eval_runner
+
 lint:
-	cd backend && flake8 app tests && black --check app tests
+	cd backend && python -m flake8 app tests
 
 format:
-	cd backend && black app tests
+	cd backend && python -m black app tests
 
 test:
-	cd backend && pytest -q
-
-eval:
-	@echo "Evaluation suite will be wired in Step 7 (make eval)."
+	cd backend && python -m pytest -q
 
 reset:
 	docker compose down -v

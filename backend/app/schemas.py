@@ -240,3 +240,30 @@ class AskResponse(BaseModel):
     status: str  # "grounded" | "refusal" | "no_access"
     citations: list[CitationItem]
     retrieval_meta: AskRetrievalMeta
+
+
+class OpsQuestionLog(BaseModel):
+    """Single recent question telemetry row for Operations UI."""
+
+    id: str
+    time: str
+    question: str
+    top_document: str
+    citations_count: int
+    latency_sec: float
+    tokens: int
+    provider: str
+    error_code: int | None = None
+
+
+class OpsMetricsResponse(BaseModel):
+    """Aggregated retrieval quality, latency, and recent questions."""
+
+    hit_at_5_pct: int
+    citation_accuracy_pct: int
+    refusals_correct: int
+    refusals_total: int
+    p50_latency_sec: float
+    total_sampled: int
+    errors_429_count: int
+    recent_questions: list[OpsQuestionLog]

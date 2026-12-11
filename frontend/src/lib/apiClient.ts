@@ -1,76 +1,133 @@
-import type { BrainDocument, Citation } from "@/types/brain";
+import type {
+  BrainDocument,
+  Citation,
+  DocumentChunk,
+  OpsMetrics,
+  RetrievalMeta,
+  SyncStatusData,
+  UserAccount,
+} from "@/types/brain";
 
-/**
- * Typed FastAPI client contract matching AI_DEVELOPER_ASSESSMENT.pdf endpoints:
- * /ask, /search, /documents, /upload, /health.
- * Set VITE_API_BASE_URL in frontend/.env when connecting the Python backend.
- */
 const API_BASE_URL =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(
     /\/$/,
     ""
-  ) ?? "";
+  ) ?? "http://localhost:8000";
 
-export interface ApiAskResponse {
+export interface AuthResponse {
+  user: UserAccount;
+  access_token: string;
+  token_type: string;
+}
+
+export interface AskApiResponse {
+  trace_id: string;
   answer: string;
-  citations: Array<
-    Pick<Citation, "docId" | "docTitle" | "page" | "snippet">
-  >;
-  latency_ms?: number;
-  tokens?: number;
+  status: "grounded" | "refusal" | "no_access";
+  citations: Citation[];
+  retrieval_meta: RetrievalMeta;
 }
 
-export interface ApiSearchResult {
-  doc: string;
-  page: number;
-  snippet: string;
-  score: number;
+export interface UploadApiResponse {
+  results: Array<{
+    filename: string;
+    status: "indexed" | "duplicate_skipped" | "error";
+    chunk_count: number;
+    document: BrainDocument | null;
+    error: string | null;
+  }>;
+  indexed_count: number;
+  duplicate_count: number;
 }
 
-export function hasBackendConfigured(): boolean {
-  return Boolean(API_BASE_URL);
+export interface SyncApiResponse {
+  source: string;
+  folder_id: string;
+  incremental: boolean;
+  examined_files: number;
+  indexed_count: number;
+  duplicate_count: number;
+  error_count: number;
 }
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  if (!API_BASE_URL) {
-    throw new Error("VITE_API_BASE_URL is not configured.");
-  }
-
   const response = await fetch(`${API_BASE_URL}${path}`, {
     credentials: "include",
     ...init,
   });
 
   if (!response.ok) {
-    throw new Error(`API error (${response.status}): ${response.statusText}`);
+    let detail = `${response.status} ${response.statusText}`;
+    try {
+      const errBody = (await response.json()) as { detail?: string };
+      if (errBody?.detail) detail = errBody.detail;
+    } catch {
+      // Ignore JSON parse failure on non-JSON error responses
+    }
+    throw new Error(detail);
   }
 
   return (await response.json()) as T;
 }
 
 export const brainApiClient = {
-  health: () => requestJson<{ status: string }>("/health"),
+  baseUrl: API_BASE_URL,
 
-  listDocuments: () => requestJson<BrainDocument[]>("/documents"),
+  auth: {
+    me: () => requestJson<UserAccount>("/auth/me"),
+    login: (email: string, password: string) =>
+      requestJson<AuthResponse>("/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      }),
+    register: (name: string, email: string, password: string) =>
+      requestJson<AuthResponse>("/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password }),
+      }),
+    logout: () =>
+      requestJson<{ status: string }>("/auth/logout", { method: "POST" }),
+    googleLoginUrl: () => `${API_BASE_URL}/auth/google/login`,
+  },
 
-  search: (query: string) =>
-    requestJson<ApiSearchResult[]>(
-      `/search?q=${encodeURIComponent(query)}`
-    ),
+  documents: {
+    list: () =>
+      requestJson<{ documents: BrainDocument[]; total: number }>("/documents"),
+    chunks: (docId: string) =>
+      requestJson<DocumentChunk[]>(`/documents/${docId}/chunks`),
+    upload: (files: File[]) => {
+      const formData = new FormData();
+      files.forEach((file) => formData.append("files", file));
+      return requestJson<UploadApiResponse>("/upload", {
+        method: "POST",
+        body: formData,
+      });
+    },
+  },
 
-  ask: (question: string) =>
-    requestJson<ApiAskResponse>("/ask", {
+  sync: {
+    run: (source: "fixture" | "drive", folderId?: string) =>
+      requestJson<SyncApiResponse>("/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          source,
+          folder_id: folderId || undefined,
+        }),
+      }),
+    status: () => requestJson<SyncStatusData>("/sync/status"),
+  },
+
+  ask: (question: string, k = 5) =>
+    requestJson<AskApiResponse>("/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, k }),
     }),
 
-  upload: (files: File[]) => {
-    const formData = new FormData();
-    files.forEach((file) => formData.append("files", file));
-    return requestJson<{ uploaded: number }>("/upload", {
-      method: "POST",
-      body: formData,
-    });
+  ops: {
+    metrics: () => requestJson<OpsMetrics>("/ops/metrics"),
   },
 };

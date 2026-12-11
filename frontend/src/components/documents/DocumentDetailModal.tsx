@@ -1,9 +1,14 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
-import { FileText, ShieldCheck, X } from "lucide-react";
+import { FileText, Loader2, ShieldCheck, X } from "lucide-react";
 
+import { useBrain } from "@/context/useBrain";
 import { cn } from "@/lib/utils";
-import type { BrainDocument, DocumentSource } from "@/types/brain";
+import type {
+  BrainDocument,
+  DocumentChunk,
+  DocumentSource,
+} from "@/types/brain";
 
 interface DocumentDetailModalProps {
   document: BrainDocument | null;
@@ -20,6 +25,10 @@ export default function DocumentDetailModal({
   document,
   onClose,
 }: DocumentDetailModalProps) {
+  const { currentUser, fetchDocumentChunks } = useBrain();
+  const [chunks, setChunks] = useState<DocumentChunk[]>([]);
+  const [loading, setLoading] = useState(false);
+
   useEffect(() => {
     if (!document) return;
 
@@ -32,6 +41,29 @@ export default function DocumentDetailModal({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [document, onClose]);
+
+  useEffect(() => {
+    if (!document) return;
+    let active = true;
+
+    async function loadChunks() {
+      if (!document) return;
+      setLoading(true);
+      try {
+        const res = await fetchDocumentChunks(document.id);
+        if (active) setChunks(res);
+      } catch {
+        if (active) setChunks([]);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void loadChunks();
+    return () => {
+      active = false;
+    };
+  }, [document, fetchDocumentChunks]);
 
   if (!document) return null;
 
@@ -50,7 +82,6 @@ export default function DocumentDetailModal({
       />
 
       <div className="relative z-10 flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
-        {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-6">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -64,10 +95,10 @@ export default function DocumentDetailModal({
               <span
                 className={cn(
                   "rounded-full border px-2 py-0.5 text-[11px] font-medium",
-                  SOURCE_STYLES[document.source]
+                  SOURCE_STYLES[document.source_type] ?? SOURCE_STYLES.upload
                 )}
               >
-                {document.source}
+                {document.source_type}
               </span>
             </div>
             <p className="mt-1 truncate text-xs text-slate-500">
@@ -85,7 +116,6 @@ export default function DocumentDetailModal({
           </button>
         </div>
 
-        {/* Metadata & extracted preview */}
         <div className="space-y-5 overflow-y-auto bg-[#f8fafc] p-4 sm:p-6">
           <section className="rounded-lg border border-slate-200 bg-white p-4">
             <h3 className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
@@ -93,18 +123,21 @@ export default function DocumentDetailModal({
             </h3>
 
             <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2.5 text-xs sm:grid-cols-2">
-              <MetaField label="Source ID" value={document.sourceId} />
+              <MetaField label="Source ID" value={document.source_id} />
               <MetaField
                 label="Drive File ID"
-                value={document.driveFileId ?? "—"}
+                value={document.drive_file_id ?? "—"}
               />
-              <MetaField label="Owner" value={document.ownerName} />
+              <MetaField
+                label="Owner"
+                value={currentUser?.name ?? document.owner_id}
+              />
               <MetaField label="ACL" value={document.acl.join(", ")} />
               <MetaField label="MIME Type" value={document.mime} />
               <MetaField label="Revision" value={document.revision} />
               <MetaField
                 label="Pages / Updated"
-                value={`${document.pages} pages · ${document.updatedAt}`}
+                value={`${document.pages} pages · ${document.updated_at.slice(0, 10)}`}
               />
               <MetaField label="Status" value={document.status} />
             </dl>
@@ -120,7 +153,7 @@ export default function DocumentDetailModal({
           <section className="rounded-lg border border-slate-200 bg-white p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
-                Indexed Page Preview
+                Indexed Chunks ({chunks.length})
               </h3>
               <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
                 <ShieldCheck size={13} />
@@ -128,25 +161,31 @@ export default function DocumentDetailModal({
               </span>
             </div>
 
-            <div className="space-y-3">
-              {document.pageContents.map((pageItem) => (
-                <div
-                  key={pageItem.page}
-                  className="rounded-lg border border-slate-100 bg-slate-50/70 p-3.5"
-                >
-                  <p className="text-xs font-semibold text-slate-700">
-                    Page {pageItem.page} · {pageItem.heading}
-                  </p>
-                  <p className="mt-1.5 whitespace-pre-line text-xs leading-5 text-slate-600">
-                    {pageItem.body}
-                  </p>
-                </div>
-              ))}
-            </div>
+            {loading ? (
+              <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-500">
+                <Loader2 size={14} className="animate-spin" />
+                Loading chunks...
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {chunks.map((chunk) => (
+                  <div
+                    key={chunk.id}
+                    className="rounded-lg border border-slate-100 bg-slate-50/70 p-3.5"
+                  >
+                    <p className="text-xs font-semibold text-slate-700">
+                      Page {chunk.page} · {chunk.heading}
+                    </p>
+                    <p className="mt-1.5 whitespace-pre-line text-xs leading-5 text-slate-600">
+                      {chunk.text}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         </div>
 
-        {/* Footer */}
         <div className="flex items-center justify-end border-t border-slate-100 bg-white px-4 py-3 sm:px-6">
           <button
             type="button"

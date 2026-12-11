@@ -17,10 +17,10 @@ import { cn } from "@/lib/utils";
 import type { Citation, DocumentSource } from "@/types/brain";
 
 const SAMPLE_PROMPTS = [
+  "What is the reimbursement limit for international travel?",
   "Who approved the Q3 vendor budget?",
   "Show the security incident steps for lost laptops",
   "What is our parental leave policy in Japan?",
-  "Executive compensation bonus bands",
 ];
 
 const SOURCE_PILLS: Array<{
@@ -61,7 +61,8 @@ function renderFormattedText(content: string) {
 }
 
 export default function AskPage() {
-  const { messages, isAsking, askQuestion } = useBrain();
+  const { messages, documents, isAsking, askQuestion, syncSource, isSyncing } =
+    useBrain();
 
   const [query, setQuery] = useState("");
   const [selectedCitation, setSelectedCitation] = useState<Citation | null>(
@@ -82,25 +83,20 @@ export default function AskPage() {
   const activeMeta = latestAssistantMessage?.retrievalMeta ?? {
     retrieval: "dense + keyword",
     fusion: "RRF, top 5",
-    rerank: "on",
-    chunksUsed: "3 of 5",
+    chunks_used: "0 of 0",
     permission: "owner only",
-    latencySec: 1.4,
-    tokens: 2140,
-    sourcesUsed: ["drive", "upload", "fixture"] as DocumentSource[],
+    latency_ms: 0,
+    tokens: 0,
+    model: "—",
+    provider: "—",
+    sources_used: [],
+    mcp_calls: [],
   };
 
   const docsInAnswerCount = useMemo(() => {
     if (!latestAssistantMessage?.citations?.length) return 0;
-    const uniqueDocs = new Set(
-      latestAssistantMessage.citations.map((citation) => citation.docId)
-    );
-    // Preserve the initial walkthrough display count when at the default message
-    if (messages.length === 2 && uniqueDocs.size === 2) {
-      return 3;
-    }
-    return uniqueDocs.size;
-  }, [latestAssistantMessage, messages.length]);
+    return new Set(latestAssistantMessage.citations.map((c) => c.doc_id)).size;
+  }, [latestAssistantMessage]);
 
   useEffect(() => {
     threadEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -131,7 +127,6 @@ export default function AskPage() {
         {/* Left: Conversation + Input */}
         <div className="min-w-0">
           <section className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
-            {/* Conversation card header */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
               <span className="text-[13px] font-medium text-slate-700">
                 Conversation
@@ -143,8 +138,30 @@ export default function AskPage() {
               </span>
             </div>
 
-            {/* Message thread */}
             <div className="max-h-[540px] space-y-5 overflow-y-auto p-4 sm:p-5">
+              {messages.length === 0 && !isAsking && (
+                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-6 text-center">
+                  <p className="text-sm font-medium text-slate-700">
+                    Ask a question across your indexed documents
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {documents.length === 0
+                      ? "No documents indexed yet. Sync the corpus or upload a file first."
+                      : `${documents.length} documents are ready in your workspace index.`}
+                  </p>
+                  {documents.length === 0 && (
+                    <Button
+                      type="button"
+                      disabled={isSyncing}
+                      onClick={() => void syncSource("fixture")}
+                      className="mt-3 h-8 rounded-lg bg-[#164470] px-3 text-xs text-white hover:bg-[#12385d]"
+                    >
+                      {isSyncing ? "Syncing corpus..." : "Sync corpus now"}
+                    </Button>
+                  )}
+                </div>
+              )}
+
               {messages.map((message) => {
                 if (message.role === "user") {
                   return (
@@ -195,7 +212,7 @@ export default function AskPage() {
                         <div className="mt-3.5 flex flex-wrap gap-2">
                           {message.citations.map((citation) => (
                             <button
-                              key={citation.id}
+                              key={`${citation.chunk_id}-${citation.index}`}
                               type="button"
                               onClick={() => setSelectedCitation(citation)}
                               className="inline-flex max-w-full items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-left text-xs transition hover:border-[#164470]/45 hover:bg-[#edf3f9]/70"
@@ -204,7 +221,7 @@ export default function AskPage() {
                                 {citation.index}
                               </span>
                               <span className="truncate font-medium text-slate-700">
-                                {citation.docTitle}
+                                {citation.doc_title}
                               </span>
                               <span className="shrink-0 text-slate-400">
                                 p.{citation.page}
@@ -224,7 +241,8 @@ export default function AskPage() {
                     COMPANY BRAIN
                   </p>
                   <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
-                    Searching dense + keyword index with RRF fusion...
+                    Running hybrid Qdrant + PostgreSQL FTS retrieval and verifying
+                    citations...
                   </div>
                 </div>
               )}
@@ -233,7 +251,6 @@ export default function AskPage() {
             </div>
           </section>
 
-          {/* Helper text */}
           <p className="mt-2.5 text-xs text-slate-400">
             Press{" "}
             <kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-medium text-slate-600 shadow-2xs">
@@ -242,9 +259,8 @@ export default function AskPage() {
             to send. Citations open the source page with a highlighted box.
           </p>
 
-          {/* Ask input form */}
           <form
-            onSubmit={handleSubmit}
+            onSubmit={(e) => void handleSubmit(e)}
             className="mt-2.5 flex items-center gap-2.5"
           >
             <Input
@@ -266,14 +282,13 @@ export default function AskPage() {
             </Button>
           </form>
 
-          {/* Quick sample queries for testing retrieval, refusal, and ACL */}
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] text-slate-400">Try asking:</span>
             {SAMPLE_PROMPTS.map((prompt) => (
               <button
                 key={prompt}
                 type="button"
-                onClick={() => handleQuickPrompt(prompt)}
+                onClick={() => void handleQuickPrompt(prompt)}
                 disabled={isAsking}
                 className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] text-slate-600 transition hover:border-[#164470]/40 hover:bg-[#edf3f9]/60 hover:text-[#164470] disabled:opacity-50"
               >
@@ -289,16 +304,19 @@ export default function AskPage() {
             How this answer was made
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Short version for the walkthrough.
+            Live LangGraph + RRF retrieval trace.
           </p>
 
           <dl className="mt-4 divide-y divide-slate-100 text-[12.5px]">
             <MetaRow label="Retrieval" value={activeMeta.retrieval} />
             <MetaRow label="Fusion" value={activeMeta.fusion} />
-            <MetaRow label="Rerank" value={activeMeta.rerank} />
-            <MetaRow label="Chunks used" value={activeMeta.chunksUsed} />
+            <MetaRow label="Provider" value={activeMeta.provider} />
+            <MetaRow label="Chunks used" value={activeMeta.chunks_used} />
             <MetaRow label="Permission" value={activeMeta.permission} />
-            <MetaRow label="Latency" value={`${activeMeta.latencySec} s`} />
+            <MetaRow
+              label="Latency"
+              value={`${(activeMeta.latency_ms / 1000).toFixed(2)} s`}
+            />
             <MetaRow
               label="Tokens"
               value={activeMeta.tokens.toLocaleString()}
@@ -307,7 +325,7 @@ export default function AskPage() {
 
           <div className="mt-4 flex flex-wrap gap-1.5">
             {SOURCE_PILLS.map((pill) => {
-              const isUsed = activeMeta.sourcesUsed.includes(pill.key);
+              const isUsed = activeMeta.sources_used.includes(pill.key);
               return (
                 <span
                   key={pill.key}
@@ -325,7 +343,6 @@ export default function AskPage() {
         </aside>
       </div>
 
-      {/* Source citation viewer modal */}
       <CitationModal
         citation={selectedCitation}
         onClose={() => setSelectedCitation(null)}
